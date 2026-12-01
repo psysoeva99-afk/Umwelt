@@ -1,0 +1,898 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Умвельт управляющего</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap">
+<style>
+/* Layout: мобильное приложение в одну колонку (до 560px) в спокойной зелёной гамме «Калькулятора эффективности»: шапка периода, карточки групп с тонкой рамкой, нижняя навигация на 5 разделов */
+:root{
+  --bg:#f6f4f0; --surface:#ffffff; --soft:#f3f1ec; --ink:#1c1c1c; --muted:#8a8780; --line:#efece7;
+  --teal:#2f8f78; --teal-l:#e4f2ec; --on-teal:#ffffff;
+  --plan:#c8822e; --plan-l:#f8ecdc; --cost:#7a7360; --cost-l:#efede6; --hr:#e07a6b; --hr-l:#fbe8e4; --q:#4f86c6; --q-l:#e6eff9; --ord:#7a5cb0; --ord-l:#efe9f8;
+  --s1:#e07a6b; --s1-l:#fbe8e4; --s2:#c8822e; --s2-l:#f8ecdc; --s3:#72843d; --s3-l:#eff2dd; --s4:#2f8f78; --s4-l:#e4f2ec;
+  --shadow:0 8px 30px rgba(25,55,46,.035);
+  --u-srv:#4f86c6; --u-srv-l:#e6eff9; --u-env:#2f8f78; --u-env-l:#e4f2ec; --u-team:#e07a6b; --u-team-l:#fbe8e4; --u-taste:#c8822e; --u-taste-l:#f8ecdc;
+  --font:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#101a18; --surface:#17241f; --soft:#1e2e29; --ink:#e4efeb; --muted:#93a8a0; --line:#263832;
+  --teal:#6cc7ae; --teal-l:#173129; --on-teal:#0d1f19;
+  --plan:#e3a75f; --plan-l:#352e18; --cost:#b9b29c; --cost-l:#173129; --hr:#f09a8d; --hr-l:#3a251e; --q:#8db5e6; --q-l:#1f2a33; --ord:#b9a0e8; --ord-l:#2b2440;
+  --s1:#f09a8d; --s1-l:#3a251e; --s2:#e3a75f; --s2-l:#352e18; --s3:#c0d07f; --s3-l:#2c321a; --s4:#7fd3a6; --s4-l:#173328;
+  --u-srv:#8db5e6; --u-srv-l:#1f2a33; --u-env:#7fd0cb; --u-env-l:#163331; --u-team:#f09a8d; --u-team-l:#3a251e; --u-taste:#e3a75f; --u-taste-l:#352e18;
+  --shadow:none; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#101a18; --surface:#17241f; --soft:#1e2e29; --ink:#e4efeb; --muted:#93a8a0; --line:#263832;
+  --teal:#6cc7ae; --teal-l:#173129; --on-teal:#0d1f19;
+  --plan:#e3a75f; --plan-l:#352e18; --cost:#b9b29c; --cost-l:#173129; --hr:#f09a8d; --hr-l:#3a251e; --q:#8db5e6; --q-l:#1f2a33; --ord:#b9a0e8; --ord-l:#2b2440;
+  --s1:#f09a8d; --s1-l:#3a251e; --s2:#e3a75f; --s2-l:#352e18; --s3:#c0d07f; --s3-l:#2c321a; --s4:#7fd3a6; --s4-l:#173328;
+  --u-srv:#8db5e6; --u-srv-l:#1f2a33; --u-env:#7fd0cb; --u-env-l:#163331; --u-team:#f09a8d; --u-team-l:#3a251e; --u-taste:#e3a75f; --u-taste-l:#352e18;
+  --shadow:none; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.45}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.app{max-width:560px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:18px 108px}
+button,input{font-family:inherit;color:inherit;font-size:14px}
+button{cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--teal) 45%,transparent);outline-offset:2px}
+.view{display:flex;flex-direction:column;gap:12px}
+h1{font-size:28px;font-weight:800;letter-spacing:-.045em;margin:0;line-height:1.1;text-wrap:balance}
+h2{font-size:14px;font-weight:800;margin:0;letter-spacing:-.01em;text-wrap:balance}
+.brand{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--teal);font-weight:800}
+.brand::before{content:"";display:inline-block;width:9px;height:9px;border:3px solid var(--teal);border-radius:50%;vertical-align:-2px;margin-right:8px}
+.label{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+.sub{color:var(--muted);font-size:12px;margin:2px 0 0}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.navp{display:flex;gap:6px;flex:none}
+.ib{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:16px;line-height:1;display:grid;place-items:center;color:var(--teal);font-weight:700}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+.pad{padding:14px 16px}
+.hintbar{color:var(--muted);font-size:12px;padding:10px 13px;background:var(--teal-l);border:1px solid var(--line);border-radius:10px;margin:0}
+.hintbar b{color:var(--ink)}
+details>summary{list-style:none;cursor:pointer}
+details>summary::-webkit-details-marker{display:none}
+.caret{color:var(--muted);font-size:13px;transition:transform .2s}
+details[open]>summary .caret{transform:rotate(180deg)}
+
+/* прогресс */
+.prog{display:flex;align-items:center;gap:10px}
+.track{flex:1;height:7px;border-radius:99px;background:var(--soft);overflow:hidden}
+.track i{display:block;height:100%;background:var(--c,var(--teal));border-radius:99px;transition:width .3s}
+.num{font-weight:800;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;background:var(--cl);color:var(--c);border-radius:9px;padding:5px 9px}
+
+/* группы задач */
+.grp{overflow:hidden}
+.gh{display:grid;grid-template-columns:26px 1fr auto;gap:10px;align-items:center;padding:11px 14px;background:color-mix(in srgb,var(--cl) 55%,var(--surface));border-bottom:1px solid var(--line)}
+.gi{width:26px;height:26px;border-radius:7px;background:var(--cl);color:var(--c);display:grid;place-items:center;font-size:10px;font-weight:900}
+.gh h2{color:var(--ink)}
+.gh .sub{margin:0;font-size:11px}
+.gcnt{font-size:11px;font-weight:800;color:var(--c);font-variant-numeric:tabular-nums}
+.task{display:grid;grid-template-columns:1fr 30px;gap:10px;align-items:start;padding:10px 14px;border-top:1px solid var(--line)}
+.gh+.task{border-top:0}
+.tt{font-weight:650;font-size:13.5px;min-width:0;line-height:1.3}
+.hint{font-size:11.5px;color:var(--muted);margin-top:2px}
+.task.done .tt{text-decoration:line-through;color:var(--muted)}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;align-items:center}
+.kc{font-size:10px;font-weight:700;border-radius:6px;padding:2px 6px;background:var(--soft);color:var(--muted)}
+.kc.s1{background:var(--s1-l);color:var(--s1)}.kc.s2{background:var(--s2-l);color:var(--s2)}.kc.s3{background:var(--s3-l);color:var(--s3)}.kc.s4{background:var(--s4-l);color:var(--s4)}
+.no{font-size:10px;color:var(--muted);font-weight:700;font-variant-numeric:tabular-nums}
+.who{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);margin-top:5px}
+.who img{width:16px;height:16px;border-radius:50%}
+.ck{width:28px;height:28px;border-radius:8px;border:2px solid var(--c);background:transparent;display:grid;place-items:center;padding:0;margin-top:1px}
+.ck[aria-pressed="true"]{background:var(--c)}
+.ck[aria-pressed="true"]::after{content:"";width:10px;height:5px;border:2.5px solid var(--surface);border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+.event{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:14px;background:var(--cl);color:var(--c);border:1px solid color-mix(in srgb,var(--c) 30%,transparent)}
+.event b{display:block;font-size:14px}
+.event span{font-size:12px;color:var(--ink);opacity:.8}
+.event .ei{width:34px;height:34px;border-radius:10px;background:var(--surface);display:grid;place-items:center;flex:none}
+.event .ei svg{width:19px;height:19px}
+.dueh{display:flex;justify-content:space-between;align-items:center;padding:11px 14px;border-bottom:1px solid var(--line);background:var(--teal-l)}
+.due{display:grid;grid-template-columns:6px 1fr 30px;gap:10px;align-items:start;padding:10px 14px 10px 12px;border-top:1px solid var(--line)}
+.dueh+.due{border-top:0}
+.due .bar{width:6px;align-self:stretch;border-radius:3px;background:var(--c)}
+.due.done .tt{text-decoration:line-through;color:var(--muted)}
+.pick{border-top:1px solid var(--line)}
+.theme{border-top:1px solid var(--line)}
+.theme>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:8px 1fr 14px;gap:10px;align-items:center;padding:12px 16px;font-size:14px;font-weight:500}
+.theme>summary::-webkit-details-marker{display:none}
+.theme .tdot{width:8px;height:8px;border-radius:50%;background:color-mix(in srgb,var(--c) 60%,transparent)}
+.theme[open]>summary{background:var(--soft)}
+.theme .due{padding-left:22px}
+.psub{padding:6px 14px 2px;font-size:11.5px;font-weight:750;color:var(--muted);border-top:1px solid var(--line)}
+.pgh{padding:7px 14px;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--c);background:var(--cl);border-top:1px solid var(--line)}
+.pick>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:1fr auto 14px;gap:8px;align-items:center;padding:11px 14px;font-weight:700;font-size:13.5px;color:var(--teal)}
+.pick>summary::-webkit-details-marker{display:none}
+.pick>summary .num{color:var(--muted);font-weight:600}
+.lag{font-size:10px;font-weight:800;border-radius:6px;padding:2px 6px;background:var(--s2-l);color:var(--s2)}
+.lag.now{background:var(--teal-l);color:var(--teal)}
+.sched{padding:4px 0}
+.slot{display:grid;grid-template-columns:14px 1fr 30px;gap:8px;align-items:start;padding:0 14px}
+.slot .tm{font-size:12px;font-weight:800;color:var(--muted);font-variant-numeric:tabular-nums;padding-top:11px;line-height:1.25}
+.slot .ln{position:relative;align-self:stretch}
+.slot .ln::before{content:"";position:absolute;left:6px;top:0;bottom:0;width:2px;background:var(--line)}
+.slot:first-child .ln::before{top:16px}
+.slot:last-child .ln::before{bottom:calc(100% - 16px)}
+.slot .ln::after{content:"";position:absolute;left:1px;top:12px;width:12px;height:12px;border-radius:50%;background:var(--surface);border:2.5px solid var(--c)}
+.slot.done .ln::after{background:var(--c)}
+.slot.now .tm{color:var(--teal)}
+.slot .bd{padding:9px 0;border-bottom:1px solid var(--line);min-width:0}
+.slot:last-child .bd{border-bottom:0}
+.slot .ck{margin-top:9px}
+.slot.done .tt{text-decoration:line-through;color:var(--muted)}
+.gtag{font-size:10px;font-weight:800;border-radius:6px;padding:2px 6px;background:var(--cl);color:var(--c)}
+.when{font-size:10px;font-weight:700;color:var(--muted)}
+.lag.any{background:var(--soft);color:var(--muted)}
+.gline{font-size:11.5px;color:var(--uc,var(--muted));margin-top:3px;font-weight:600}
+.chain{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:11px;font-weight:700;color:var(--muted)}
+.chain span{background:var(--soft);border-radius:7px;padding:3px 7px;color:var(--ink)}
+.chain span.end{background:var(--teal-l);color:var(--teal)}
+.spheres{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.sph{border:1.5px solid var(--line);border-radius:14px;padding:11px 12px;text-align:left;background:var(--surface);display:flex;flex-direction:column;gap:4px;min-width:0}
+.sph[aria-pressed="true"]{border-color:var(--c);background:var(--cl)}
+.sph b{color:var(--c);font-size:14px}
+.sph small{font-size:11px;color:var(--muted);line-height:1.3}
+.sph .num{color:var(--ink)}
+.seg{display:flex;gap:5px;flex-wrap:wrap}
+.seg button{border:1px solid var(--line);background:var(--surface);border-radius:9px;padding:6px 10px;font-size:12px;font-weight:700;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:var(--on-teal)}
+.proc>summary{display:grid;grid-template-columns:1fr auto 14px;gap:8px;align-items:center;padding:11px 14px;border-top:1px solid var(--line);font-weight:750;font-size:13px}
+.proc:first-child>summary{border-top:0}
+.ut{padding:10px 14px 11px;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:5px}
+.ut .tt{font-size:13px}
+.ut .d{font-size:12px;color:var(--muted)}
+.ut .gg{font-size:12px;color:var(--uc);font-weight:600}
+.ut .gg b{font-weight:800}
+.role{display:flex;flex-wrap:wrap;gap:4px}
+.role span{font-size:10.5px;font-weight:700;border-radius:6px;padding:2px 6px;background:var(--soft);color:var(--muted)}
+.role span.me{background:var(--teal-l);color:var(--teal)}
+.role span.st{background:var(--s2-l);color:var(--s2)}
+.uchk{display:grid;grid-template-columns:1fr 30px;gap:10px;align-items:start;padding:10px 14px;border-top:1px solid var(--line)}
+.uchk .sub{margin:3px 0 0}
+.sublab{padding:8px 14px 4px;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);border-top:1px solid var(--line);background:var(--soft)}
+.idea{padding:9px 0;border-top:1px solid var(--line);font-size:13px}
+.idea:first-child{border-top:0}
+.done-msg{text-align:center;color:var(--teal);font-weight:800;margin:0}
+
+/* оценка: сводка */
+.ov{display:grid;grid-template-columns:1fr 1fr;overflow:hidden}
+.op{padding:13px 14px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);min-width:0}
+.op:nth-child(2n){border-right:0}
+.op:nth-last-child(-n+2){border-bottom:0}
+.sv{font-size:30px;line-height:1;letter-spacing:-.05em;font-weight:850;font-variant-numeric:tabular-nums}
+.os{display:flex;align-items:center;gap:9px;margin-top:6px}
+.grade{padding:4px 9px;border-radius:9px;font-size:17px;font-weight:850;background:var(--soft);color:var(--muted)}
+.grade.A{background:var(--s4-l);color:var(--s4)}.grade.B{background:var(--s2-l);color:var(--s2)}.grade.C{background:var(--s1-l);color:var(--s1)}
+.mini{font-size:11px;color:var(--muted);margin-top:6px}
+.bv{font-size:21px;font-weight:850;color:var(--teal);line-height:1.1;margin-top:6px}
+.toggle{display:inline-flex;align-items:center;gap:9px;cursor:pointer;user-select:none;position:relative}
+.toggle input{position:absolute;opacity:0;width:1px;height:1px}
+.ttrack{width:42px;height:24px;border-radius:30px;background:var(--line);position:relative;transition:background .2s;flex:none}
+.ttrack::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;background:var(--surface);border-radius:50%;box-shadow:0 1px 4px #0002;transition:transform .2s}
+.toggle input:checked+.ttrack{background:var(--teal)}
+.toggle input:checked+.ttrack::after{transform:translateX(18px)}
+.toggle input:focus-visible+.ttrack{outline:3px solid color-mix(in srgb,var(--teal) 45%,transparent);outline-offset:2px}
+.toggle input:disabled+.ttrack{opacity:.5}
+
+/* дерево прибыли */
+.tree{display:flex;flex-direction:column;align-items:center;padding:14px 12px 12px;gap:0}
+.nd{border-radius:11px;padding:7px 12px;font-weight:800;font-size:12.5px;background:var(--cl);color:var(--c);border:1.5px solid var(--c);text-align:center;line-height:1.2}
+.nd.root{font-size:16px;padding:8px 20px}
+.nd small{display:block;font-weight:700;font-size:10.5px;opacity:.85;margin-top:2px;font-variant-numeric:tabular-nums}
+.stem{width:1.5px;height:12px;background:var(--muted);opacity:.5}
+.pair{display:flex;gap:10px;justify-content:center}
+.areas{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;width:100%}
+.area{border:1px solid var(--line);border-top:3px solid var(--c);border-radius:12px;padding:9px 10px;min-width:0}
+.area b{display:block;font-size:12px;color:var(--c);margin-bottom:5px}
+.ag{display:flex;justify-content:space-between;gap:6px;font-size:11px;color:var(--muted);padding:2px 0}
+.ag span:last-child{font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.projs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:100%;margin-top:10px}
+.proj{border:1.5px solid var(--c);border-radius:10px;padding:7px 5px;text-align:center;font-weight:800;font-size:11px;color:var(--c);background:var(--cl);min-width:0;line-height:1.2}
+.proj small{display:block;font-weight:600;color:var(--muted);font-size:10px;margin-top:2px}
+
+/* оценка: показатели */
+.mg-h{width:100%;display:grid;grid-template-columns:26px minmax(0,1fr) auto 16px;gap:9px;align-items:center;padding:11px 14px;border:0;border-top:1px solid var(--line);background:var(--soft);text-align:left;font-weight:800;font-size:12.5px}
+.mg:first-child .mg-h{border-top:0}
+.mg-h .gi{background:var(--teal-l);color:var(--teal)}
+.mg-s{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;font-weight:700}
+.mg-h[aria-expanded="false"] .caret{transform:rotate(-90deg)}
+.mr{display:grid;grid-template-columns:minmax(0,1fr) 96px 46px;gap:6px 9px;align-items:center;padding:9px 14px;border-top:1px solid var(--line)}
+.mr .mt{grid-column:1/-1;font-size:12.5px;font-weight:650;line-height:1.25}
+.mr .mn{font-size:10.5px;color:var(--muted);font-weight:500;margin-left:6px}
+.mr .mn.err{color:var(--s1)}
+.mr .ref{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.fw{position:relative}
+.fw input,.tin{width:100%;min-width:0;border:1px solid var(--line);border-radius:8px;min-height:32px;padding:5px 24px 5px 9px;background:var(--bg);font-weight:650;font-variant-numeric:tabular-nums}
+.fw .u{position:absolute;top:50%;right:9px;transform:translateY(-50%);font-size:10px;color:var(--muted);pointer-events:none}
+.pill{display:inline-block;min-width:40px;text-align:center;padding:6px 5px;border-radius:7px;font-size:11px;font-weight:850;background:var(--soft);color:var(--muted);font-variant-numeric:tabular-nums}
+.pill.s1{background:var(--s1-l);color:var(--s1)}.pill.s2{background:var(--s2-l);color:var(--s2)}.pill.s3{background:var(--s3-l);color:var(--s3)}.pill.s4{background:var(--s4-l);color:var(--s4)}
+.mr.na{opacity:.6}
+.mr.bad .fw input{border-color:var(--s1)}
+.foot{padding:11px 14px;font-size:11px;color:var(--muted);background:var(--soft);border-top:1px solid var(--line)}
+.weak{border-top:1px solid var(--line);padding:8px 0;font-size:12px;display:flex;align-items:flex-start;gap:9px}
+.weak:first-of-type{border:0}
+.weak .pill{min-width:26px;padding:3px 5px}
+.weak strong{display:block;font-size:12px}
+.weak span{color:var(--muted)}
+.mini-h{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--muted);margin-bottom:5px}
+.mini-h b{color:var(--ink);font-variant-numeric:tabular-nums}
+.mini-b{height:5px;background:var(--soft);border-radius:100px;overflow:hidden;margin-bottom:11px}
+.mini-b>span{display:block;height:100%;border-radius:100px;background:var(--teal)}
+.nr{display:grid;grid-template-columns:minmax(0,1fr) 92px 62px;gap:8px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:12px}
+.nr strong{font-size:12px;font-weight:700}
+.nr .sub{font-size:10.5px}
+.na-c{min-height:32px;border:1px solid var(--line);border-radius:8px;background:var(--soft);display:flex;gap:6px;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:var(--muted);cursor:pointer}
+.na-c input{accent-color:var(--teal);width:14px;height:14px}
+.fixed{font-size:10.5px;color:var(--muted)}
+.hist{display:grid;grid-template-columns:minmax(0,1fr) 62px 30px;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.hist:first-child{border-top:0}
+.hist b{font-size:16px;font-weight:850;font-variant-numeric:tabular-nums}
+.hist .grade{font-size:13px;padding:3px 7px;text-align:center}
+.set{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px}
+.set .tin{width:76px;padding-right:9px}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.kpi{padding:12px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.kpi b{font-size:12px;color:var(--c)}
+.kpi .v{font-size:26px;font-weight:850;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+.kpi small{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.credit{text-align:center;font-size:11px;color:var(--muted);margin:4px 0 0}
+
+/* навигация */
+.navb{position:fixed;left:0;right:0;bottom:0;z-index:20;padding:0 max(12px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));pointer-events:none}
+.navin{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(6,1fr);gap:2px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:5px;pointer-events:auto;box-shadow:0 8px 28px rgba(0,0,0,.08)}
+.tab{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:9.5px;letter-spacing:-.1px;min-width:0;font-weight:750;color:var(--muted);padding:6px 4px;white-space:nowrap;border-radius:11px}
+.tab svg{width:21px;height:21px}
+.tab[aria-selected="true"]{color:var(--teal);background:var(--teal-l)}
+.status{font-size:12px;color:var(--muted);text-align:center;min-height:16px;margin:0}
+@media (max-width:380px){.sv{font-size:26px}.mr{grid-template-columns:minmax(0,1fr) 86px 42px}.areas{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* мягкий стиль: без рамок, крупные скругления, тоньше шрифт, спокойные метки */
+.card{border:0;border-radius:22px;box-shadow:0 1px 2px rgba(0,0,0,.025),0 8px 24px rgba(0,0,0,.04)}
+h1{font-weight:800}
+h2{font-weight:700;font-size:15px}
+.brand{font-weight:700}
+.label{font-weight:700}
+.num{font-weight:650}
+.tt{font-weight:500;font-size:14px;line-height:1.35}
+.chip,.gtag,.kc{font-weight:600}
+.chip{border-radius:99px;padding:5px 11px}
+.dueh,.gh{background:var(--surface)!important;padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+.gi{border-radius:50%;font-weight:700}
+.gcnt{font-weight:650}
+.due{grid-template-columns:3px 1fr 30px;padding:11px 16px 11px 14px}
+.due .bar{width:3px;background:color-mix(in srgb,var(--c) 45%,transparent)}
+.task,.slot{padding-left:16px;padding-right:16px}
+.ck{border-width:1.5px;border-color:color-mix(in srgb,var(--c) 70%,var(--line));border-radius:50%}
+.slot .ln::after{border-width:2px;border-color:color-mix(in srgb,var(--c) 55%,transparent)}
+.pick>summary{font-weight:600;padding:12px 16px}
+.pgh{font-weight:700;font-size:11px;letter-spacing:.08em;padding:8px 16px;background:color-mix(in srgb,var(--cl) 60%,var(--surface))}
+.psub{font-weight:600;padding:8px 16px 2px}
+.ib{border:0;border-radius:50%;width:38px;height:38px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 4px 12px rgba(0,0,0,.05);font-weight:500}
+.navin{border:0;border-radius:26px;box-shadow:0 8px 30px rgba(0,0,0,.08)}
+.tab{font-weight:600}
+.event{border:0;border-radius:22px}
+.hintbar{border:0;border-radius:16px}
+.sph{border-radius:20px}
+.prog .track{height:6px}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <section class="view" id="v-day">
+    <div class="head">
+      <div style="min-width:0"><div class="brand" id="dayEyebrow">Сегодня</div><h1 id="dayTitle">Сегодня</h1></div>
+      <div class="navp"><button class="ib" id="dPrev" type="button" aria-label="Предыдущий день">‹</button><button class="ib" id="dToday" type="button" aria-label="Сегодня">•</button><button class="ib" id="dNext" type="button" aria-label="Следующий день">›</button></div>
+    </div>
+    <div class="chips" id="dayChips"></div>
+    <div class="prog"><span class="label">День</span><span class="track"><i id="dayBar"></i></span><span class="num" id="dayNum"></span></div>
+    <div id="dayEvent"></div>
+    <div id="dayDue"></div>
+    <div class="card" id="dayBlocks" style="overflow:hidden"></div>
+  </section>
+
+  <section class="view" id="v-week" hidden>
+    <div class="head">
+      <div style="min-width:0"><div class="brand">Еженедельно</div><h1 id="weekTitle">Неделя</h1></div>
+      <div class="navp"><button class="ib" id="wPrev" type="button" aria-label="Предыдущая неделя">‹</button><button class="ib" id="wNext" type="button" aria-label="Следующая неделя">›</button></div>
+    </div>
+    <div class="prog"><span class="label">Неделя</span><span class="track"><i id="weekBar"></i></span><span class="num" id="weekNum"></span></div>
+    <div id="weekBlocks" class="view"></div>
+  </section>
+
+  <section class="view" id="v-month" hidden>
+    <div class="head">
+      <div style="min-width:0"><div class="brand">Ежемесячно</div><h1 id="monthTitle">Месяц</h1></div>
+      <div class="navp"><button class="ib" id="mPrev" type="button" aria-label="Предыдущий месяц">‹</button><button class="ib" id="mNext" type="button" aria-label="Следующий месяц">›</button></div>
+    </div>
+    <div class="prog"><span class="label">Месяц</span><span class="track"><i id="monthBar"></i></span><span class="num" id="monthNum"></span></div>
+    <div id="monthBlocks" class="view"></div>
+  </section>
+
+  <section class="view" id="v-umw" hidden>
+    <div><div class="brand">Умвельт</div><h1>Действия</h1></div>
+    <details class="card pad">
+      <summary class="row"><h2>Что такое умвельт</h2><span class="caret">⌄</span></summary>
+      <div class="view" style="gap:10px;margin-top:10px">
+        <p style="margin:0;font-size:14px;line-height:1.5">Умвельт (Якоб фон Икскюль) это мир, каким его видит конкретное существо: то, что оно <b>замечает</b>, и то, на что <b>отвечает действием</b>. Управляющий замечает показатели (вкладка «Калькулятор») и отвечает на них задачами.</p>
+        <div class="label">Глазами гостя</div>
+        <div class="chain"><span>Что чувствует гость</span>→<span>По какому признаку</span>→<span>Условия среды</span>→<span>Через что чувствует</span>→<span>Чем определяем</span>→<span>Что делаем</span>→<span>Как подтверждаем</span>→<span class="end">Что получает гость</span></div>
+        <div class="label">Подробно по сферам</div>
+        <div class="spheres" id="uSpheres"></div>
+        <div id="uList" style="overflow:hidden;border-radius:16px;background:var(--soft)"></div>
+      </div>
+    </details>
+    <div class="spheres" id="aSpheres"></div>
+    <div id="aList" class="view"></div>
+  </section>
+
+  <section class="view" id="v-eval" hidden>
+    <div class="head">
+      <div style="min-width:0"><div class="brand">Калькулятор эффективности</div><h1 id="evalTitle">Месяц</h1></div>
+      <div class="navp"><button class="ib" id="ePrev" type="button" aria-label="Предыдущий месяц">‹</button><button class="ib" id="eNext" type="button" aria-label="Следующий месяц">›</button></div>
+    </div>
+    <div class="card ov">
+      <div class="op"><div class="label">Итоговая оценка</div><div class="os"><span class="sv" id="scoreValue">—</span><span class="grade" id="gradeValue">—</span></div><div class="mini" id="scoreSub">Заполните показатели</div></div>
+      <div class="op"><div class="label">Прогноз</div><div class="row"><div class="bv" id="bonusValue">+0,00</div><label class="toggle" title="Бонус за выполненный прогноз"><input id="forecast" type="checkbox" aria-label="Прогноз выполнен"><span class="ttrack"></span></label></div><div class="mini" id="bonusLabel">Не выполнен</div></div>
+      <div class="op"><div class="label">Заполненность</div><div class="prog" style="margin-top:8px"><span class="track"><i id="fillBar"></i></span><span class="num" id="fillNum">0 из 17</span></div><div class="mini" id="baseLabel">Без бонуса: —</div></div>
+      <div class="op"><div class="label">Задачи месяца</div><div class="bv" id="taskPct" style="color:var(--ink)">0%</div><div class="mini">Выполнено от цели по баллам</div></div>
+    </div>
+
+
+    <p class="hintbar"><b>Как вводить:</b> проценты обычным числом (1,61 значит 1,61%). Неактуальные показатели отключаются в «Нормативах» и не влияют на оценку.</p>
+    <div class="card" id="sheet" style="overflow:hidden"></div>
+    <div class="card pad"><h2 style="margin-bottom:10px">На что обратить внимание</h2><div id="weak"></div></div>
+    <details class="card pad" id="normsBox">
+      <summary class="row"><h2>Нормативы и актуальность</h2><span class="caret">⌄</span></summary>
+      <p class="sub" style="margin:6px 0 4px">Действуют для всех месяцев. Внутри группы веса актуальных показателей пересчитываются пропорционально исходным; группа целиком Н/А не входит в итоговое среднее.</p>
+      <div id="norms"></div>
+    </details>
+    <div class="card pad"><h2 style="margin-bottom:6px">История оценок</h2><div id="history"></div></div>
+    <p class="credit">Методика расчёта: «Калькулятор эффективности» © Никулин Сергей</p>
+  </section>
+
+  <section class="view" id="v-score" hidden>
+    <div class="head">
+      <div style="min-width:0"><div class="brand">Баллы за задачи</div><h1 id="scoreTitle">Месяц</h1></div>
+      <div class="navp"><button class="ib" id="sPrev" type="button" aria-label="Предыдущий месяц">‹</button><button class="ib" id="sNext" type="button" aria-label="Следующий месяц">›</button></div>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <div class="card pad view" style="gap:10px">
+      <h2>Как считаются баллы</h2>
+      <p class="hintbar">Каждая выполненная задача даёт 10 баллов своей группе. Цель месяца: ежедневные задачи × число ваших смен + еженедельные × 4 + ежемесячные × 1.</p>
+      <div class="set"><label for="shiftsIn">Смен в месяце</label><input class="tin" id="shiftsIn" type="number" min="1" max="31" inputmode="numeric"><span class="sub" style="margin:0" id="shiftsSaved"></span></div>
+    </div>
+  </section>
+
+  <p class="status" id="status"></p>
+</div>
+
+<nav class="navb" aria-label="Разделы"><div class="navin" role="tablist">
+  <button class="tab" role="tab" data-v="day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>День</button>
+  <button class="tab" role="tab" data-v="week"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>Неделя</button>
+  <button class="tab" role="tab" data-v="month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/><path d="M7 14h2M11 14h2M15 14h2M7 17h2M11 17h2"/></svg>Месяц</button>
+  <button class="tab" role="tab" data-v="umw"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/></svg>Умвельт</button>
+  <button class="tab" role="tab" data-v="eval"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 7h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M8 18h2M12 18h4"/></svg>Калькулятор</button>
+  <button class="tab" role="tab" data-v="score"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Баллы</button>
+</div></nav>
+
+<script>
+(function(){
+  'use strict';
+  var $=function(id){return document.getElementById(id)};
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function fmt(x,n){if(n==null)n=2;return Number(x).toLocaleString('ru-RU',{minimumFractionDigits:n,maximumFractionDigits:n})}
+
+  /* ================= Калькулятор эффективности (методика С. Никулина, v3) ================= */
+  var DEF_REFS={desserts:'1.6',alcohol:'0.6',writeoffDishes:'1.3',writeoffDrinks:'1.2',payroll:'15.6',barProductivity:'12',cookProductivity:'6'};
+  var MGROUPS=[{id:'hr',name:'HR',code:'01'},{id:'costs',name:'Затраты',code:'02'},{id:'audit',name:'Аудит',code:'03'},{id:'plan',name:'План',code:'04'},{id:'labor',name:'ФОТ и производительность',code:'05'},{id:'quality',name:'Индекс качества',code:'06'},{id:'line',name:'Лайн-чек',code:'07'}];
+  var METRICS=[
+    {id:'turnover',g:'hr',name:'Текучесть Тотал',type:'rev',th:[5,4,3],w:1,unit:'%'},
+    {id:'desserts',g:'costs',name:'Доля списания десертов',type:'ratioRev',th:[90,100,110],w:.2,unit:'%',ref:true},
+    {id:'alcohol',g:'costs',name:'Доля списания алкоголя',type:'ratioRev',th:[90,100,110],w:.2,unit:'%',ref:true},
+    {id:'writeoffDishes',g:'costs',name:'Доля списания блюд',type:'ratioRev',th:[90,100,110],w:.2,unit:'%',ref:true},
+    {id:'writeoffDrinks',g:'costs',name:'Доля списания напитков',type:'ratioRev',th:[90,100,110],w:.2,unit:'%',ref:true},
+    {id:'inventory',g:'costs',name:'Инвентаризация (%)',type:'rev',th:[1.2,1,.8],w:.2,unit:'%'},
+    {id:'audit',g:'audit',name:'Аудит качества сервиса',type:'direct',th:[83,90,95],w:1,unit:'%'},
+    {id:'plan',g:'plan',name:'План выполнен',type:'direct',th:[95,100,102],w:1,unit:'%'},
+    {id:'payroll',g:'labor',name:'Фонд оплаты труда',type:'ratioRev',th:[95,100,105],w:.6,unit:'%',ref:true},
+    {id:'barProductivity',g:'labor',name:'Производительность труда бариста + продавца',type:'ratioDirect',th:[90,100,105],w:.15,unit:'%',ref:true},
+    {id:'cookProductivity',g:'labor',name:'Производительность труда повара',type:'ratioDirect',th:[90,100,105],w:.25,unit:'',ref:true},
+    {id:'barCheck',g:'quality',name:'Бракераж Стойка',type:'direct',th:[80,90,95],w:.2,unit:'%'},
+    {id:'timeliness',g:'quality',name:'% Блюд в срок',type:'direct',th:[80,85,90],w:.2,unit:'%'},
+    {id:'sanpin',g:'quality',name:'СанПиН АБС',type:'direct',th:[83,90,95],w:.2,unit:'%'},
+    {id:'brakerazh',g:'quality',name:'Бракераж',type:'direct',th:[83,90,95],w:.2,unit:'%'},
+    {id:'negative',g:'quality',name:'Процент негативных отзывов ИМ',type:'rev',th:[1.25,1,.9],w:.2,unit:'%'},
+    {id:'linecheck',g:'line',name:'Лайн-чек',type:'line',w:1,unit:'%'}
+  ];
+  var MMAP={}; METRICS.forEach(function(m){MMAP[m.id]=m});
+  function parseVal(s){if(s==null||String(s).trim()==='')return null;var n=Number(String(s).trim().replace(/\s/g,'').replace(',','.').replace('%',''));return isFinite(n)&&n>=0?n:null}
+
+  /* ================= задачи (№ = пункт листа «Свод») ================= */
+  var GROUPS=[
+    {id:'P',name:'План',q:'Финансовый план',c:'var(--plan)',cl:'var(--plan-l)'},
+    {id:'Z',name:'Затраты',q:'ФОТ, штатное расписание, отпуска',c:'var(--cost)',cl:'var(--cost-l)'},
+    {id:'T',name:'Текучесть',q:'Управление людьми',c:'var(--hr)',cl:'var(--hr-l)'},
+    {id:'K',name:'Качество',q:'Сервис, вкус, чистота',c:'var(--q)',cl:'var(--q-l)'}
+  ];
+  var T=[
+    ['d','P',30,'Информирование менеджеров о выполнении плана, среднем чеке и ФОТ','Менеджер на смене знает результат вчера и месяца','plan'],
+    ['d','P',69,'Сверка план-факт смен за вчера, причины отклонений','Факт равен расписанию','payroll'],
+    ['d','T',7,'ОС в Хантфлоу по кандидатам','Внесена в течение 24 часов после интервью','turnover'],
+    ['d','T',36,'Места общего пользования сотрудников','Удовлетворённость условиями работы','turnover'],
+    ['d','T',53,'Планёрка для официантов','','turnover'],
+    ['d','K',6,'Бракераж блюд и напитков','15–20 бракеражей за месяц','brakerazh,barCheck'],
+    ['d','K',37,'Таблица отказов в зале и тикетов на доставку','Чек-лист ошибок используется при обучении','negative'],
+    ['d','K',48,'Мониторинг стоп-листа, визуализация для кухни, коррекция заказа','Десерты < 10%, остальные группы < 3%','writeoffDishes,desserts'],
+    ['d','K',55,'Работа управляющего в зале','Костюм свеж и выглажен','audit'],
+    ['w','P',34,'Информирование официантов о выполнении плана за прошедшую неделю','Официанты знают свой прогресс','plan'],
+    ['w','P',31,'Распределение плана по дням','Данные доведены до управленческого состава','plan'],
+    ['w','P',17,'Прогноз расписания в FEEDBACK','','payroll'],
+    ['w','P',16,'Видеоанализ подразделений при отклонении в расписании или падении среднего чека','','plan,payroll'],
+    ['w','T',7,'Планирование собеседований','','turnover'],
+    ['w','T',13,'Контроль траекторий развития','','turnover'],
+    ['w','T',19,'Встреча с новичками «Завтрак с управляющим» и контроль их траектории','Новички знают свой ЛУУЗ и сроки','turnover'],
+    ['w','T',21,'Общая планёрка','','turnover'],
+    ['w','T',9,'Обратная связь в соответствии с графиком встреч','','turnover'],
+    ['w','K',18,'Видеоаналитика 3 отстающих официантов с фиксацией в личной карточке','Заполнен чек-лист видеоанализа','audit'],
+    ['w','K',46,'Мониторинг времени отдачи и обслуживания стола, фидбек и видеоанализ','','timeliness'],
+    ['m','P',10,'График встреч «со Звездой» менеджеров и их сотрудников','','plan'],
+    ['m','P',20,'Визуализация показателей плана для всех сотрудников','Любой сотрудник ответит на вопрос о плане','plan'],
+    ['m','P',27,'Разбор показателей звезды с менеджером','Менеджер знает зоны развития подопечных','plan'],
+    ['m','P',75,'Рейтинг официантов по итогам месяца','Официант знает свой рейтинг','plan'],
+    ['m','Z',1,'Распределение плана зала по официантам','Официанты знают личный план','payroll'],
+    ['m','Z',12,'График выдачи заработной платы','','payroll'],
+    ['m','Z',14,'График отпусков, информирование сотрудников','Не больше 14 дней неиспользованного отпуска','payroll'],
+    ['m','Z',15,'Расчёт штатного расписания, потребность в вакансиях','Вакансии в Хантфлоу = разница ШР и факта','payroll,barProductivity,cookProductivity'],
+    ['m','Z',35,'Корректирование штатного расписания по сезону, открытие вакансий','','payroll'],
+    ['m','T',2,'Рейтингование менеджеров и официантов: ОС, ИПР, развитие','','turnover'],
+    ['m','T',4,'Анализ текучести: стаж, возраст, причины, подразделения; план улучшений','','turnover'],
+    ['m','T',9,'Планирование графика ОС','','turnover'],
+    ['m','T',11,'Собрание с линейными сотрудниками','','turnover'],
+    ['m','T',13,'Составление планов развития','','turnover'],
+    ['m','T',41,'Собрание с менеджерами','','turnover'],
+    ['m','T',72,'Признание лучших сотрудников','Команда знает имена лучших','turnover'],
+    ['m','K',3,'Планирование продуктового обучения','','brakerazh,timeliness'],
+    ['m','K',26,'Выходить на смену за МЗ','','audit'],
+    ['m','K',42,'Кросс-стажировка кухня и стойка','','timeliness,barCheck'],
+    ['m','K',64,'Ежемесячная аттестация официанта на знание меню','Тест ≥ 95%','audit']
+  ].map(function(a){return {f:a[0],g:a[1],no:a[2],id:a[0]+a[2],t:a[3],m:a[4],k:a[5]?a[5].split(','):[]}});
+  var TID={}; T.forEach(function(t){TID[t.id]=t});
+  function byF(f){return T.filter(function(t){return t.f===f})}
+  /* расписание дня (смена 10:00–22:00) */
+  var AT={d69:'10:00',d30:'10:30',d6:'11:00',d48:'11:30',d55:'12:00–\n15:00',d7:'15:00',d53:'16:30',d36:'17:00',d37:'21:00'};
+  /* неделя: день недели (1 пн … 7 вс) */
+  var WDAY={w34:1,w31:1,w17:2,w13:2,w16:3,w18:3,w21:4,w46:4,w19:5,w9:6,w7:7};
+  var WDN=['','пн','вт','ср','чт','пт','сб','вс'], WTHEME=['','','','','','','',''];
+  /* месяц: число. 1 — инвентаризация, 2 — закрытие месяца: без задач. Планирование месяца — 3–5 числа */
+  var DOM={m75:1,m72:1,m4:2,m2:2,m1:3,m20:3,m10:4,m9:4,m3:5,m27:6,m41:7,m13:8,m11:9,m12:10,m15:16,m35:16,m14:17,m42:17,m64:22,m26:23};
+  function hhmm(s){var p=String(s).split(/[–:\n]/);return (+p[0])*60+(+p[1]||0)}
+  function eventOf(d){var n=d.getDate();
+    if(n===1)return {t:'День инвентаризации',s:'Разгрузочный день: только ежедневные задачи, задачи недели и месяца переносятся на 3 число.',c:'var(--ord)',cl:'var(--ord-l)',ic:'<path d="M4 7h16M4 12h16M4 17h10"/><path d="m16 17 2 2 3-4"/>'};
+    if(n===2)return {t:'Закрытие месяца',s:'Разгрузочный день: только ежедневные задачи, задачи недели и месяца переносятся на 3 число.',c:'var(--plan)',cl:'var(--plan-l)',ic:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 3 3 5-6"/>'};
+    if(n>=13&&n<=15)return {t:'Выдача зарплаты',s:'13–15 число: проверьте график выдачи и обещанный доход сотрудникам.',c:'var(--cost)',cl:'var(--cost-l)',ic:'<rect x="3" y="6" width="18" height="12" rx="3"/><circle cx="12" cy="12" r="2.5"/>'};
+    return null}
+  /* ================= умвельт гостя ================= */
+  var SPH=[
+    {id:'Сервис',c:'var(--u-srv)',cl:'var(--u-srv-l)',g:'Гость чувствует заботу и экспертность сотрудников',wd:3},
+    {id:'Среда ресторана',c:'var(--u-env)',cl:'var(--u-env-l)',g:'Гость чувствует уют, чистоту и комфорт',wd:5},
+    {id:'Команда',c:'var(--u-team)',cl:'var(--u-team-l)',g:'Гостя встречают энергичные и приветливые сотрудники',wd:2},
+    {id:'Вкус',c:'var(--u-taste)',cl:'var(--u-taste-l)',g:'Гость получает свежее, вкусное блюдо в срок',wd:4}
+  ];
+  var SPM={}; SPH.forEach(function(x){SPM[x.id]=x});
+  var TU={d30:'Команда',d69:'Команда',d7:'Команда',d9:'Команда',d36:'Команда',d53:'Сервис',d6:'Вкус',d37:'Сервис',d48:'Вкус',d55:'Сервис',
+    w5:'Команда',w16:'Сервис',w17:'Команда',w34:'Команда',w7:'Команда',w13:'Команда',w19:'Команда',w21:'Команда',w40:'Команда',w47:'Команда',w60:'Команда',w18:'Сервис',w46:'Вкус',
+    m10:'Команда',m20:'Команда',m27:'Команда',m75:'Команда',m12:'Команда',m14:'Команда',m15:'Команда',m35:'Команда',m2:'Команда',m4:'Команда',m9:'Команда',m11:'Команда',m13:'Команда',m41:'Команда',m72:'Команда',m3:'Сервис',m26:'Сервис',m42:'Вкус',m64:'Сервис'};
+  function guestLine(t){return '';var u=SPM[TU[t.id]];return u?'<div class="gline" style="--uc:'+u.c+'">'+'→ '+esc(u.g)+'</div>':''}
+  var UMW=null, uSph='Сервис', uFil='all';
+  var GEN=[{"s": "Сервис", "f": "Забота и безопасность", "z": "Люди", "u": "Внешний вид", "c": "Униформа", "k": "Стандарты внешнего вида", "do": "Визуализация стандартов в ресторане\nВзаимодействие с командой (отправлять фото в чат ресторана)\nОС сотруднику по внешнему виду \nБольшое зеркало на выходе в зал с мотивационной фразой\nПланерки \nЛичный пример управляющего", "ok": "Запас расходных материалов (резинки, расчески, ролики, чистящие средства) \nНаличие исправного утюга/отпаривателя, гладильной доски \nНазначение ответственного сотрудника \nЧек-лист проверки (оборудования, наличия средств) \nГрафик выдачи формы\nГрафик перехода на новую форму\nОС по качеству формы   \nФиксация выдачи формы \nналичие необходимого количества зеркал (в раздевалке, в зоне планерки, в зоне перед выходом зал)", "g": "Удовольствие от визуально привлекательных сотрудников"}, {"s": "Сервис", "f": "Забота и безопасность", "z": "Люди", "u": "Внешний вид", "c": "Привлекательность", "k": "Подбор", "do": "Размещение вакансии\nИнтервью\nПробная смена", "ok": "Размещение вакансии: \n\n- понятный требования внутри ресторана переданы в заявке (график, возраст) \n- график собеседования и пробных смен (когда управляющий на месте и может провести собеседование) \n- памятка как добраться до ресторана (серая зона) \n- памятка на первую смену \n- количество собеседований и пробных смен ограничено в день \n- подготовленная форма для стажера в наличии \n\nИнтервью:\n\n- проводит только управляющий \n- встреча кандидата как гостя (серая зона)\n- управляющий прошел тренинг у HRBP и синхронизирован по проведению \n- обсуждение кандидатов с менеджерами (мотивация и результаты интервью) \n\nПробная смена:\n \n- правила пробной смены (серая зона) \n- калибровка всех участников пробной смены (у кого какая роль, кто и что выявляет) - серая зона \n- задания на пробную смену на выявение компетенций - серая зона \n- проверка результатов интервью (подтверждение или нет) - серая зона \n- решение о найме принимает только управляющий", "g": "Удовольствие от визуально привлекательных сотрудников"}, {"s": "Сервис", "f": "Забота и безопасность", "z": "Люди", "u": "Экспертность", "c": "Речь", "k": "Грамотная речь", "do": "Проверка через собеседование \nФормируем культуру и ценность речи (установить правила культурного общения и соблюдать их, например штраф за мат)", "ok": "Пройденный тренинг Интервью\nСобеседование проводит управляющий\nПравила общения в ресторане соблюдаются", "g": "Спокойствие/безопасность  и удовлетворение от действий экспертного сотрудника\n\nПриятный разговор и удовлетворение от интересного общения, закрывает потребность( если такая есть) в общении"}, {"s": "Сервис", "f": "Забота и безопасность", "z": "Люди", "u": "Экспертность", "c": "Речь", "k": "Управление голосом и артистизм", "do": "Тренинг по управлению голосом\nУпражнения на планерках (карамельки во рту, скороговорки, стихи наизусть) \nУпражнения на раскрепощение и снятию зажимов\nПравила вербальной коммуникации (стандарты)?", "ok": "Тренинг пройден\nНаличие упражнений в календаре планерок", "g": "Спокойствие/безопасность  и удовлетворение от действий экспертного сотрудника\n\nПриятный разговор и удовлетворение от интересного общения, закрывает потребность( если такая есть) в общении"}, {"s": "Сервис", "f": "Забота и безопасность", "z": "Люди", "u": "Экспертность", "c": "Речь", "k": "Знания продукта", "do": "Продуктовое обучение \nПродуктовые планерки = мастерская знаний \nДегустации при вводе меню \nДегустации на планерках", "ok": "Конкурс по продукту\nГрафик проведения дегустаций \n100% сотрудников прошли продуктовое обучение  \nОтветственный менеджер за продуктовое обучение", "g": "Спокойствие/безопасность  и удовлетворение от действий экспертного сотрудника\n\nПриятный разговор и удовлетворение от интересного общения, закрывает потребность( если такая есть) в общении"}, {"s": "Сервис", "f": "Забота и безопасность", "z": "Люди", "u": "Экспертность", "c": "Речь", "k": "Знания меню", "do": "Периодическая аттестация (раз в пол года по всему меню) \nОпределить правила знаний по должностям   \nПроверка знаний на планерках", "ok": "Аттестация по новому вводу по должностям\nКалендарь повторений меню на планерках\nОтветственный менеджер", "g": "Спокойствие/безопасность  и удовлетворение от действий экспертного сотрудника\n\nПриятный разговор и удовлетворение от интересного общения, закрывает потребность( если такая есть) в общении"}, {"s": "Сервис", "f": "Забота и безопасность", "z": "Люди", "u": "Экспертность", "c": "Речь", "k": "Управление беседой", "do": "Тренинг по развитию навыков коммуникации (small talk, управление беседой и т.д.)\n\nРазвиваем эрудированность и насмотренность через презентацию тем на планерках и в чате(книги, события, имена и т.д.)", "ok": "Календарь еженедельных планерок с темами \nБаза знаний с темами для планерок \nответственный менеджер \nНаличие еженедельной рубрики на планерке/в чате\nсотрудник может поделиться о чем узнал на этой неделе", "g": "Спокойствие/безопасность  и удовлетворение от действий экспертного сотрудника\n\nПриятный разговор и удовлетворение от интересного общения, закрывает потребность( если такая есть) в общении"}, {"s": "Сервис", "f": "Забота и безопасность", "z": "Люди", "u": "Экспертность", "c": "Поведение", "k": "Стандарты (официанты, хостес)", "do": "Планерка гостевого опыта \nОценка сервиса управляющим в ресторане", "ok": "Календарь планерок гостевого опыта (планерка управляющего)  \nответственный менеджер \nГрафик оценки сервиса управляющим в ресторане", "g": "Качественный сервис"}, {"s": "Сервис", "f": "Забота и безопасность", "z": "Люди", "u": "Экспертность", "c": "Поведение", "k": "", "do": "WOW сервис", "ok": "Сбор информации в ресоране по WOW кейсам. \nСуществует архив (книга) с примерами WOW - кейсов\nЕсть календарь планерок с разбором WOW - кейсов. \nПроведение конкурсов. С признанием и трансляцией лучших примеров", "g": "Качественный сервис"}, {"s": "Сервис", "f": "Забота и безопасность", "z": "Люди", "u": "Экспертность", "c": "Поведение", "k": "", "do": "Поток", "ok": "Сервисная задача \nВидео-анализ \nКросс-стажировки менеджеров в роли линейных сотрудников \nВ ресторане есть сервис-тайм", "g": "Качественный сервис"}, {"s": "Сервис", "f": "Забота и безопасность", "z": "Люди", "u": "Экспертность", "c": "Поведение", "k": "Стандарты (СПОЗ)", "do": "Планерка гостевого опыта", "ok": "Есть ответсвенный за заказ открыток для заказов СС\nСуществует процесс разбора тикетов с фиксацией выводов и дейтсвий.", "g": "Качественный сервис"}, {"s": "Сервис", "f": "Забота и безопасность", "z": "Люди", "u": "Экспертность", "c": "Поведение", "k": "Стандарты (СППН)", "do": "Собеседование. Соответвие потрету кандидата. \nПланерки гостевого опыта", "ok": "График аттестаций на знание продукта", "g": "Качественный сервис"}, {"s": "Сервис", "f": "Забота и безопасность", "z": "Люди", "u": "Экспертность", "c": "Поведение", "k": "Энергия", "do": "Руководитель поддерживает позитивную атмосферу в команде \nШР\nРасписание\nГрафик отпусков \nРаспределение позиций у официантов \nПитание сотрудников \nРегулярные 121 с руководителем\nПоддерживаем интерес и удоволствие к рабочим процессам\nПоддерживаем культуру роста\nИнформируем о карьерном развитии и делегируем новые задачи", "ok": "Высокие результаты eNPS и mNPS опросов\nНизкая текучесть\nЭнергичные и приветливые сотрудники\nРасписание составляется с учетом пожеланий и предупреждения переработок (не более 5ти смен подряд)\nИз вечера в утро смены не ставят (между сменами не менее 12-ти часов)\nВедется график ночных смен \nВедется и соблюдается график отпусков на ближайшие пол года\nСоблюдается расписание приемов пищи и качество блюд для сотрудников \nСотрудники знают о влжных вариантах карьерного развития \nСотрудники универсальные и могут выполнять задачи в отсутствии менеджера на смене\nВ каждом подразделении есть ребята HIPO", "g": "Внимание и позитивный настрой по отношению к себе и профессиональному  делу"}, {"s": "Сервис", "f": "Забота и безопасность", "z": "Люди", "u": "Экспертность", "c": "Поведение", "k": "Матрица компетенций", "do": "Мастерская по выявлению поведенческих индикаторов \nСобеседование", "ok": "Пройденг тренинг интервью\nСобеседование проводит управляющий\nСотрудники демонстрируют компетенции в работе \nКомплектация команды осмысленная (через понимание зачем нужен каждый человек)", "g": "Внимание и позитивный настрой по отношению к себе и профессиональному  делу"}, {"s": "Сервис", "f": "Забота и безопасность", "z": "Люди", "u": "Экспертность", "c": "Опыт", "k": "Адаптация", "do": "Выбор наставника \nСистема ЛУУЗ \nСистема ОС \nАттестации", "ok": "Выбор наставника \n\n- ресторан обеспечен наставниками на все позиции (не менеджеры) \n- наставники прошли тренинг и проверку знаний \n- управляющий знает всех наставников \n- вся управленческая команда прошла тренинг \n\nСистема ЛУУЗ \n\n- управляющий знает всю механику работы с инструментом \n- всем новичкам назначен электронный ЛУУЗ и они понимают механику работы с ним \n- у каждого новичка есть наставник \n\nСистема ОС \n\n- новичок получает ОС согласно утвержденному графику \n- управляющий проводит ОС с наставником по каждому новичку (серая зона)", "g": "Постоянных и знакомых гостю сотрудников"}, {"s": "Сервис", "f": "Забота и безопасность", "z": "Люди", "u": "Экспертность", "c": "Опыт", "k": "Поддержание опыта", "do": "Культура ОС \nКультура развития \nКорпоративная культура ресторана", "ok": "Культура ОС\n\n- составлен и соблюдается график ОС со всеми сотрудниками \n- используется утвержденный формат вопросов \n- весь управленческий состав откалиброван по правилам и вопросам \n- ОС зафиксирована \n\nКультура развития в ресторане \n\n- каждый сотрудник знает варианты развития в компании \n- есть сотрудники на развитии (составлены ИПР)\n- карьерные планерки в ресторане (серая зона) \n\nКорпоративная культура в ресторане \n\n- все сотрудники знают про систему бенефитов \n- проводятся командообразующие мероприятия \n- сотрудники знают о корпоративных активностях \n- ресторан принимает участие в корпоративных конкурсах \n- сотрудники проинформированы о всех новостях ресторана", "g": "Постоянных и знакомых гостю сотрудников"}, {"s": "Сервис", "f": "Забота и безопасность", "z": "Техническое состояние", "u": "Звук", "c": "Громкость", "k": "Стандарт громкости по времени суток", "do": "Проверяем громкость в определенные временные интервалы \nФормируем правила громкости", "ok": "Наличие рисок \"утро/вечер\"", "g": "Постоянных и знакомых гостю сотрудников"}, {"s": "Сервис", "f": "Забота и безопасность", "z": "Техническое состояние", "u": "Звук", "c": "Посторонние шумы", "k": "Стандарт производственных шумов \nВытяжки \nСоковыжималки и прочее \nНесогласованные уличные музыканты", "do": "График проверки оборудования и ТО\nИнструкции по работе с оборудованием \nСтандарт использования подноса \nСтандарт понимания звука", "ok": "Планерка гостевого опыта (падающие приборы)", "g": "Постоянных и знакомых гостю сотрудников"}, {"s": "Сервис", "f": "Забота и безопасность", "z": "Техническое состояние", "u": "Звук", "c": "Плейлист", "k": "Соблюдается стандарт плейлиста под время суток", "do": "", "ok": "ОС Макарову", "g": "Постоянных и знакомых гостю сотрудников"}, {"s": "Сервис", "f": "Забота и безопасность", "z": "Техническое состояние", "u": "Свет", "c": "Яркость", "k": "Правила регулировки света, в зависимости от времени суток", "do": "Автоматизация информирования официантов о необходимости выставить свечи согласно времени заката.\nПравила замены свечей (через 3 часа всё собрали и заменили)", "ok": "На улице темно, свечи горят", "g": "Постоянных и знакомых гостю сотрудников"}, {"s": "Сервис", "f": "Забота и безопасность", "z": "Техническое состояние", "u": "Свет", "c": "Исправность света", "k": "Исправность светильников", "do": "Правила осмотра светильников\nПрописанное количество запаса лампочек", "ok": "Ежедневный осмотр\nВсе лампочки горят", "g": "Постоянных и знакомых гостю сотрудников"}, {"s": "Сервис", "f": "Забота и безопасность", "z": "Техническое состояние", "u": "Запах", "c": "Посторонние и приятные запахи", "k": "Исправность оборудования", "do": "ТО оборудования\nОтветсвенный за ТО\nИнформирование управляющего о результатах ТО", "ok": "Есть письмо на почту всей команде от ответственного", "g": "Постоянных и знакомых гостю сотрудников"}, {"s": "Сервис", "f": "Забота и безопасность", "z": "Техническое состояние", "u": "Запах", "c": "Посторонние и приятные запахи", "k": "Гостевые расходники", "do": "Заказ\nПравила заказа\nОтветственный менеджер\nПравила хранения и использования", "ok": "Расходники есть в наличии\nПахнет вкусно", "g": "Постоянных и знакомых гостю сотрудников"}, {"s": "Сервис", "f": "Забота и безопасность", "z": "Техническое состояние", "u": "Запах", "c": "Посторонние и приятные запахи", "k": "Правила работы вытяжек", "do": "Памятка работы вытяжки и приточки (настройки частотника)\nПравила объяснены менеджерам, могут научить другого", "ok": "Входная дверь открывается без усилия", "g": "Постоянных и знакомых гостю сотрудников"}, {"s": "Сервис", "f": "Забота и безопасность", "z": "Техническое состояние", "u": "Чистота", "c": "Визуально и тактильно", "k": "Чистота входной группы", "do": "Ответсвенный менеджер (создание правил)", "ok": "Везде чисто", "g": "Постоянных и знакомых гостю сотрудников"}, {"s": "Сервис", "f": "Забота и безопасность", "z": "Техническое состояние", "u": "Чистота", "c": "Визуально и тактильно", "k": "Чистый зал/стойка/кухня", "do": "", "ok": "", "g": "Постоянных и знакомых гостю сотрудников"}, {"s": "Сервис", "f": "Забота и безопасность", "z": "Техническое состояние", "u": "Чистота", "c": "Визуально и тактильно", "k": "Чистые туалеты", "do": "", "ok": "", "g": "Постоянных и знакомых гостю сотрудников"}, {"s": "Сервис", "f": "Забота и безопасность", "z": "Техническое состояние", "u": "Чистота", "c": "Визуально и тактильно", "k": "Озеленение веранды", "do": "Ответсвенный менеджер\nГрафик и правила полива", "ok": "Пышушие здоровьем растения\nМ.Ю. ставит твой ресторан в пример", "g": "Постоянных и знакомых гостю сотрудников"}, {"s": "Сервис", "f": "Забота и безопасность", "z": "Техническое состояние", "u": "Чистота", "c": "Визуально и тактильно", "k": "Свежесть букетов в зале и на столах", "do": "Стандарты\nГрафик замены воды в цветах\nПравила хранения гербер\nПравила замены гербер\nОбеспечить запас ваз", "ok": "На всех столах есть вазы с упругими герберами. Можно собрать и пойти на свидание", "g": "Постоянных и знакомых гостю сотрудников"}, {"s": "Сервис", "f": "Забота и безопасность", "z": "Техническое состояние", "u": "Температура", "c": "Комфорт. В зале не холодно и не жарко, нет сквозняков.", "k": "Кондиционер, приточка", "do": "Ответственный менеджер\nТО оборудования\nИнформирование управляющего о результатах ТО\nЗнание \"узких мест\", откуда может дуть на гостя", "ok": "нет гостей в пледах, не оборачиваются в поисках \"откуда дует\", нет ОС", "g": "Постоянных и знакомых гостю сотрудников"}, {"s": "Сервис", "f": "Забота и безопасность", "z": "Техническое состояние", "u": "Температура", "c": "Комфорт. В зале не холодно и не жарко, нет сквозняков.", "k": "Температура входной ручки, тепловая завеса", "do": "Ответственный менеджер\nТО оборудования\nИнформирование управляющего о результатах ТО\nПодготовка к отопительному сезону", "ok": "маркер - нет гостей в куртках и пледах", "g": "Постоянных и знакомых гостю сотрудников"}, {"s": "Сервис", "f": "Забота и безопасность", "z": "Техническое состояние", "u": "Эстетика зала", "c": "Уют, комфорт и заботу. Удовольствие от красивого и гармоничного пространства.", "k": "-Фотореференс готовности зала и веранды без гостей.                                                                                                                                                                                                                       -Есть Есть стандарт расстановки мебели, декора и гостевых аксессуаров.                                                                                                                                                                                                               -Правилами к состоянию мебели, чистоте и исправности предметов.                                                                                                                                                                                       -Утвержден перечень и количество необходимых материалов и аксессуаров.                                                                                                                                                                                          -Есть образец настройки освещения.", "do": "Создаю и утверждаю фотореференсы готовности зала и веранды.                                                                                                           Показываю команде правильную расстановку и объясняю, как она влияет на комфорт гостя.                                                                                                                                                            Закрепляю ответственных за готовность каждой зоны.                                                                                                                                                        Организую проверку зала перед открытием и соблюдение порядка в течение смены. Обеспечиваю наличие необходимых предметов и материалов.                                                                                                                                                               Организую ремонт или замену поврежденной мебели и аксессуаров.                                                                                                                        Контролирую настройку освещения.                                                                                                                                                                                                 Даю команде обратную связь по выявленным отклонениям.", "ok": "Мебель и элементы декора расположены в соответствии с фотореференсом.                                                                                                                    Проходы свободны, аксессуары доступны и не мешают гостям.                                                                                                                                    Мебель проверена на устойчивость, отсутствие сколов и других повреждений.                                                                                                          Все необходимые предметы в наличии, чистые и исправные.                                                                                                                                          Пледы подготовлены к использованию.                                                                                                                                                                               Освещение настроено, свет направлен на столы и не слепит гостей.                                                                                                                     Ответственный проверяет готовность по чек листу и фиксирует ее фотографиями без гостей.                                                                                   Выявленные недостатки устранены до открытия либо зафиксированы с ответственным и сроком устранения", "g": "Гость видит гармоничное пространство, пользуется удобной мебелью и подготовленными аксессуарами. Чувствует уют и заботу, получает эстетическое удовольствие и комфорт во время посещения."}, {"s": "Вкус", "f": "Внешний вид и вкус блюда", "z": "Посуда", "u": "Чистота посуды", "c": "Сотрудники (визуально, на ощупь и по отсутствию постороннего запаха)", "k": "Расписание подразделения мойщиц.Достаточное количество сотрудников в каждый час загрузки.\nУправление сменой \nЭкспертность посудомойщиц \nПравильная загрузка посуды в посудомойку \nСвоевременная передача посуды на мойку                                                                                                                                                                                                                                                                                                Стандарт чистоты гостевой посуды: нет остатков пищи, жира, пятен, налёта, разводов и постороннего запаха.\nОбученные мойщицы, официанты и раннеры.\n\nОбязательная проверка посуды перед сервировкой и подачей.", "do": "• Составляем график по прогнозу загрузки и калькулятору ФОТ;    •  Назначаем ответственного на смене (чек-лист менеджера).                                                            • В ресторане есть ответственный за подразделение по проверке знаний мойщиц и выполнения стандартов                                                                                                     \n• Обучаем технологии мойки, правилам обращения с грязной и чистой посудой; проводим практическую проверку знаний.\n• Очищаем посуду от остатков пищи до мойки; обеспечиваем своевременный возврат посуды со столов (обучаем мойщиц, официантов, ранеров).\n• Проверяем каждую партию при выгрузке и посуду перед сервировкой: визуально, на ощупь, на запах.\n• Посуду с дефектами чистоты немедленно изымаем из оборота, в случае необходимости перемываем, устраняем причину.", "ok": "• Чек-лист менеджера: выборочный контроль до открытия, в пиковую загрузку и при передаче смены.\n• Назначен ответственный за мойку; известен порядок обращения с замечаниями.\n• Проведено обучение и подтверждена практическая проверка навыков мойщиц и сотрудников зала.\n• Отмечены случаи повторной мойки, жалобы гостя и причины; по повторяющимся отклонениям — корректирующее действие, дополнительное обучение и повторная проверка.\n• Целевой результат: грязная посуда не попадает к гостю.", "g": "Гость получает блюда на чистой посуде: без пятен, жира, налёта и посторонних запахов.  Чистая посуда не искажает вкус блюда, не вызывает сомнений в качестве."}, {"s": "Вкус", "f": "Внешний вид и вкус блюда", "z": "Посуда", "u": "Чистота посуды", "c": "Оборудование и технология\n(стабильная чистота и нейтральный запах)", "k": "• Исправная ПММ и её дозаторы, фильтры, кассеты.\n• Наличие всех моющих средств. \n• Соблюдаются правила мойки гостевой посуды для исключения запаха: отдельный инвентарь, правильная загрузка, раздельная мойка гостевой посуды и пластиковых боксов.\n• Наличие и корректное применение моющих средств; своевременная замена воды, своевременное обслуживание.", "do": "•  Обеспечиваем каждую смену достаточным количество сотрудников в соответствии с калькулятором,                                                                                                                                 •  Есть график ТО \n• Назначаем ответственного по исправности оборудования. \n• Обеспечиваем исправность ПММ и наличие химии, отдельного моечного инвентаря для тарелок и стаканов.\n• Соблюдаем технологию ручного этапа, дозирования и последовательности мойки.\n• Размещаем тарелки в кассетах вертикально, не перекрывая их поверхность; не смешиваем при мойке гостевую посуду с пластиковыми боксами.\n• Воду в баке ПММ меняем через 4 часа работы по графику(график есть и используется). \n  контролировать отсутствие запаха при выгрузке.                                                                                                                                                \n• При неисправности оборудования ответственный оформляет заявку в АХО", "ok": "• Достаточное количество сотрудников в каждую смену.        \n• Ответственный менеджер обучен логике составления графика с использованием калькулятора \n• Ответсвенный знает как рассчитать необходимое количество моющих средств. Все необходимые моющие средства в наличии (инвентаризация, пересчеты на регулярной основе). Сотрудники используют только корректную химию, знают правила дозировки. \n• Знания правил ТО оборудования (когда и в каких случаях необходимо обсуживание/мойка).\n• График ТО, акты обслуживания, в ресторане есть ответственный за исправность оборудования.\n• График фактической замены воды ПММ (каждые 4 часа работы).\n• Чек-лист наличия химии, разделения инвентаря, загрузки кассет и отсутствия запаха на выходе.\n• Проверка корректирующих действий после обнаружения запаха/разводов; повторный осмотр посуды до возврата в оборот.\n• При системном нарушении — ответственный менеджер разбирает причины с управляющим, АХО, назначает повторное обучение для сотрудников.", "g": "Вне зависимости от загрузки посуда чистая, без запаха предыдущих блюд и моющих средств. Гость чувствует вкус блюда без посторонних запахов, понимает, что в ресторане стабильное качество, безопасно."}, {"s": "Вкус", "f": "Внешний вид и вкус блюда", "z": "Посуда", "u": "Состояние посуды", "c": "Посуда", "k": "• Процесс мойки посуды \n• Правила уборки посуды со стола", "do": "• Заказ. (Поддержание необходимого запаса посуды)\n• Есть ответсвенный внутри ресторана по проверке состояния посуды. \n• Есть процесс списания. Определены правила списания. \n• Есть процесс пополнения запасов в зале.\n• Наглядная информация (правила мойки, референс - явялется нормой)", "ok": "• Достаточное количесво сотрудников через калькулятор ФОТ\n• Фиксация списаний/заказа посуды (инвентаризация или • еженедельные пересчеты)", "g": "Вне зависимости от загрузки посуда чистая, без запаха предыдущих блюд и моющих средств. Гость чувствует вкус блюда без посторонних запахов, понимает, что в ресторане стабильное качество, безопасно."}, {"s": "Вкус", "f": "Внешний вид и вкус блюда", "z": "Продукт", "u": "Свежесть продукта", "c": "Органолептика", "k": "Сформированные правила заказа\nСтандарты работы на кухне и стойке (правила приема поставки, правила хранения, ротации и тд)", "do": "Проверка \"сезонности\" (основные смены сезонности), дополнительно на регулярной основе не менее раза в неделю\nЗаказ\nКамаз \nПроизводство\nДефрост \nРотация \nСу-шеф / Шеф принимает поставку с кладовщиком", "ok": "Обученность логике смены сезонности\nЛиквидность остатков по \"кухне\" не более 2х-3х дней\nРавномерное списание в течение месяца\nГрафик совместной приемки продуктов (шеф+кладовщик)\nНаличие описания продукта соответствующего требованиям, с фото.\nВремя доступности меню блюд и напитков не менее 95%\nБланк производства су-шефа, грязные ложки на радаче", "g": "Свежий продукт"}, {"s": "Вкус", "f": "Внешний вид и вкус блюда", "z": "Продукт", "u": "Качество продукта", "c": "Органолептика", "k": "Бракераж", "do": "Ежедневный бракераж (утренний кухня и стойка) \nБракераж на кухне и стойке с сотрудниками (проработка) \nБракераж шефа с управляющим", "ok": "Календарь проработок с шефом и МС на месяц", "g": "Качественный продукт"}, {"s": "Вкус", "f": "Внешний вид и вкус блюда", "z": "Продукт", "u": "Качество продукта", "c": "Органолептика", "k": "Оборудование и инвентарь", "do": "ТО оборудования\nОтветсвенный за ТО\nИнформирование управляющего о результатах ТО\nОтветсвенный за инвентарь су-шеф/МС\nГрафик осмотра состояния инвентаря стойка/кухня", "ok": "Есть письмо на почту всей команде от ответственного\nСписок необходимого инвентаря для кухни и стойки с указанием количества", "g": "Качественный продукт"}, {"s": "Вкус", "f": "Внешний вид и вкус блюда", "z": "Продукт", "u": "Качество продукта", "c": "Органолептика", "k": "Знание ТТК", "do": "Периодическая аттестация (раз в пол года по позициям на кухне, всему меню за стойкой) \nОпределить правила знаний по должностям (например, какие должности должны знать десерты)\nПроверка знаний на планерках", "ok": "Календарь повторений ТТК на планерках\nГрафик сдачи аттестации по всем сотрудникам", "g": "Качественный продукт"}, {"s": "Вкус", "f": "Внешний вид и вкус блюда", "z": "Продукт", "u": "Качество продукта", "c": "Органолептика", "k": "Правила приема поставки, правила хранения, ротации", "do": "Су-шеф / Шеф принимает поставку с кладовщиком.", "ok": "График совместной приемки продуктов (шеф+кладовщик)\nНаличие описания продукта соответствующего требованиям, с фото.", "g": "Качественный продукт"}, {"s": "Вкус", "f": "Внешний вид и вкус блюда", "z": "Продукт", "u": "Качество продукта", "c": "Органолептика", "k": "Сотрудники", "do": "Использование калькулятора ФОТ\nШР\nСоставление расписания\nГрафик отпусков", "ok": "Обученность логике составления графика в калькуляторе \nСмена сотрудников не более 12 часов\nПравила расписания для кухни", "g": "Качественный продукт"}, {"s": "Вкус", "f": "Внешний вид и вкус блюда", "z": "Продукт", "u": "Качество продукта", "c": "Температура подачи", "k": "Стандарты", "do": "Планерка гостевого опыта", "ok": "Календарь планерок гостевого опыта (планерка управляющего)", "g": "Качественный продукт"}, {"s": "Вкус", "f": "Внешний вид и вкус блюда", "z": "Продукт", "u": "Качество продукта", "c": "Температура подачи", "k": "", "do": "Ответсвенный менежер за посуду\nПравила работы подогрева для посуды и ламп подогрева на раздаче", "ok": "Список посуды с указанием необходимого количества на кухне и стойке", "g": "Блюдо и напитки температуры, задуманной технологии"}];
+  function isMine(o){return /Управляющий/.test(o.R)}
+  function isLocal(o){return o.l==='ресторан'&&o.st==='Проект'}
+  function isCheck(o){return !isMine(o)&&/Управляющий/.test(o.A)}
+  function isGray(o){return !isLocal(o)}
+  function umwFor(sph){return UMW?UMW.raci.filter(function(o){return o.b===sph&&isLocal(o)&&(isMine(o)||isCheck(o))}):[]}
+  function umwBlock(sph,key,title){
+    var S=SPM[sph], list=umwFor(sph); if(!list.length)return '';
+    var ch=doc(key).checks||{}, done=list.filter(function(o){return ch['u'+o.n]}).length, mine=list.filter(isMine), chk=list.filter(isCheck), ids=[];
+    function row(o){var c=ch['u'+o.n],on=!!c;return '<div class="uchk" style="--c:'+S.c+'"><div style="min-width:0"><div class="tt"'+(on?' style="text-decoration:line-through;color:var(--muted)"':'')+'>'+esc(o.t)+'</div><p class="sub">'+esc(o.p)+(isCheck(o)?' · делает: '+esc(o.R||'—'):'')+'</p>'+whoLine(c,ids)+'</div><button class="ck" type="button" data-k="'+key+'" data-t="u'+o.n+'" aria-pressed="'+on+'" aria-label="Готово: '+esc(o.t)+'"'+(locked()?' disabled':'')+'></button></div>'}
+    var body=(mine.length?'<div class="sublab">Делаю сам · '+mine.length+'</div>'+mine.map(row).join(''):'')+(chk.length?'<div class="sublab">Проверяю у ответственного · '+chk.length+'</div>'+chk.map(row).join(''):'');
+    needProfiles(ids);
+    return '<details class="card grp" style="--c:'+S.c+';--cl:'+S.cl+';overflow:hidden"><summary class="gh" style="grid-template-columns:1fr auto 14px"><div style="min-width:0"><h2>'+esc(title||'Умвельт · '+sph+' · '+WDN[S.wd])+'</h2><p class="sub">'+esc(S.g)+'</p></div><span class="gcnt">'+done+'/'+list.length+'</span><span class="caret">⌄</span></summary>'+body+'</details>';
+  }
+  var ACT=[]; GEN.forEach(function(o){(o.do||'').split(/\n+/).forEach(function(x){x=x.replace(/^[\s•\-–]+/,'').trim();if(x)ACT.push({s:o.s,u:o.u,t:x,id:'a'+ACT.length})})});
+  var aSph='Сервис';
+  function renderAct(){
+    var GS=[{id:'Сервис',c:'var(--u-srv)',cl:'var(--u-srv-l)'},{id:'Вкус',c:'var(--u-taste)',cl:'var(--u-taste-l)'}];
+    var key='act', ch=doc(key).checks||{}, ids=[];
+    $('aSpheres').innerHTML=GS.map(function(S){var l=ACT.filter(function(a){return a.s===S.id}),d=l.filter(function(a){return ch[a.id]}).length;return '<button class="sph" type="button" data-asph="'+S.id+'" aria-pressed="'+(aSph===S.id)+'" style="--c:'+S.c+';--cl:'+S.cl+'"><b>'+S.id+'</b><span class="num">'+d+'/'+l.length+'</span></button>'}).join('');
+    var S=GS.filter(function(x){return x.id===aSph})[0], list=ACT.filter(function(a){return a.s===aSph}), grp=[];
+    list.forEach(function(a){if(grp.indexOf(a.u)<0)grp.push(a.u)});
+    $('aList').innerHTML=grp.map(function(u){var ts=list.filter(function(a){return a.u===u}),d=ts.filter(function(a){return ch[a.id]}).length;
+      return '<details class="card grp" style="--c:'+S.c+';--cl:'+S.cl+';overflow:hidden"><summary class="gh" style="grid-template-columns:1fr auto 14px"><div style="min-width:0"><h2>'+esc(u)+'</h2></div><span class="gcnt">'+d+'/'+ts.length+'</span><span class="caret">⌄</span></summary>'+ts.map(function(a){var c=ch[a.id],on=!!c;
+        return '<div class="task'+(on?' done':'')+'"><div style="min-width:0"><div class="tt">'+esc(a.t)+'</div>'+whoLine(c,ids)+'</div><button class="ck" type="button" data-k="'+key+'" data-t="'+a.id+'" aria-pressed="'+on+'" aria-label="Готово: '+esc(a.t)+'"'+(locked()?' disabled':'')+'></button></div>'}).join('')+'</details>'}).join('');
+    needProfiles(ids);
+  }
+  function renderUmw(){
+    var GS=[{id:'Сервис',c:'var(--u-srv)',cl:'var(--u-srv-l)'},{id:'Вкус',c:'var(--u-taste)',cl:'var(--u-taste-l)'}];
+    if(!GS.some(function(x){return x.id===uSph}))uSph='Сервис';
+    $('uSpheres').innerHTML=GS.map(function(S){var rows=GEN.filter(function(o){return o.s===S.id});return '<button class="sph" type="button" data-sph="'+S.id+'" aria-pressed="'+(uSph===S.id)+'" style="--c:'+S.c+';--cl:'+S.cl+'"><b>'+S.id+'</b><small>'+esc(rows[0]?rows[0].f:'')+'</small></button>'}).join('');
+    var S=GS.filter(function(x){return x.id===uSph})[0], list=GEN.filter(function(o){return o.s===uSph}), grp=[];
+    list.forEach(function(o){if(grp.indexOf(o.u)<0)grp.push(o.u)});
+    $('uList').style.setProperty('--uc',S.c);
+    function ml(t){return esc(t).replace(/\n+/g,'<br>')}
+    $('uList').innerHTML=grp.map(function(u){var ts=list.filter(function(o){return o.u===u});
+      return '<details class="proc"><summary><span>'+esc(u)+'</span><span class="num" style="color:var(--muted)">'+ts.length+'</span><span class="caret">⌄</span></summary>'+ts.map(function(o){
+        return '<div class="ut"><div class="tt">'+esc(o.c)+(o.k?' · '+esc(o.k):'')+'</div>'+(o.do?'<div class="d"><b>Что делаем:</b> '+ml(o.do)+'</div>':'')+(o.ok?'<div class="d"><b>Как подтверждаем:</b> '+ml(o.ok)+'</div>':'')+(o.g?'<div class="gg"><b>Гость получает:</b> '+esc(o.g)+'</div>':'')+'</div>'}).join('')+'</details>'}).join('');
+  }
+  var SHORT={turnover:'Текучесть',plan:'План',payroll:'ФОТ',barProductivity:'Произв. бариста',cookProductivity:'Произв. повара',writeoffDishes:'Списание блюд',desserts:'Списание десертов',brakerazh:'Бракераж',barCheck:'Бракераж стойка',negative:'Негативные отзывы',audit:'Аудит сервиса',timeliness:'Блюда в срок'};
+
+  /* ================= даты ================= */
+  var MON=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+  var MONN=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+  var WDF=['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
+  function p2(n){return String(n).padStart(2,'0')}
+  function iso(d){return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())}
+  function ym(d){return d.getFullYear()+'-'+p2(d.getMonth()+1)}
+  function addDays(d,n){var x=new Date(d);x.setDate(x.getDate()+n);return x}
+  function monday(d){var x=new Date(d.getFullYear(),d.getMonth(),d.getDate());return addDays(x,-((x.getDay()+6)%7))}
+  function mAdd(d,n){return new Date(d.getFullYear(),d.getMonth()+n,1)}
+  function mName(k){var p=k.split('-');return MONN[+p[1]-1]+' '+p[0]}
+  var now=new Date(), today=new Date(now.getFullYear(),now.getMonth(),now.getDate()), m0=new Date(today.getFullYear(),today.getMonth(),1);
+  var selDay=today, selWeek=monday(today), selMonth=m0, scoreMonth=m0, evalMonth=m0;
+
+  /* ================= состояние ================= */
+  var db=null, user=null, me=null, readOnly=false, marks={}, profs={}, view='day', draft={}, collapsed={};
+  function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+  function status(t){$('status').textContent=t||''}
+  function locked(){return (window.claude&&window.claude.use&&!db)||readOnly}
+  function fail(e){
+    if(e&&e.code==='invalid_argument'&&!readOnly){readOnly=true;status('Только просмотр: вносить данные могут участники с доступом «Участник» и выше.');render();return}
+    status('Не сохранилось. Проверьте связь и повторите.');
+  }
+  function doc(id){return marks[id]||{}}
+  function settings(){return doc('settings')}
+  function refs(){var r=Object.assign({},DEF_REFS,settings().refs||{});return r}
+  function inactive(id){return !!((settings().inactive||{})[id])}
+  function shifts(){var s=+(settings().shifts);return s>0?s:20}
+  function evalDoc(mk){return doc('kpi-'+mk)}
+  function factsOf(mk){var f=Object.assign({},evalDoc(mk).facts||{}); if(draft[mk])Object.assign(f,draft[mk]); return f}
+  function curKey(f){return f==='d'?'d-'+iso(selDay):f==='w'?'w-'+iso(selWeek):'m-'+ym(selMonth)}
+
+  function writePatch(id,patch,localMerge){
+    var existed=!!marks[id];
+    marks[id]=localMerge(Object.assign({},doc(id)));
+    if(!db){ls('umwelt.marks',JSON.stringify(marks));return Promise.resolve()}
+    var ref=db.doc('marks/'+id); return (existed?ref.update(patch):ref.set(patch)).catch(fail);
+  }
+  function writeField(id,field,k,v){
+    var patch={}; patch[field]={}; patch[field][k]=v;
+    return writePatch(id,patch,function(d){var o=Object.assign({},d[field]||{});o[k]=v;d[field]=o;return d});
+  }
+
+  /* ================= расчёт оценки ================= */
+  function metricResult(m,f){
+    if(inactive(m.id))return {score:null,inactive:true,reason:'Н/А, не участвует в расчёте'};
+    var v=parseVal(f[m.id]);
+    if(v===null||(m.unit==='%'&&v>100&&m.id!=='plan'))return {score:null,reason:f[m.id]!=null&&f[m.id]!==''?'Введите корректный факт':''};
+    var x=v;
+    if(m.ref){var r=parseVal(refs()[m.id]);if(r===null||r<=0||(m.unit==='%'&&r>100))return {score:null,reason:'Задайте норматив'};if(m.id==='payroll'&&v===0)return {score:null,reason:'ФОТ 0% требует проверки'};x=m.type==='ratioRev'?(v===0?Infinity:r/v*100):v/r*100}
+    var s;
+    if(m.type==='rev')s=x>m.th[0]?1:x>m.th[1]?2:x>m.th[2]?3:4;
+    else if(m.type==='line')s=x<90?1:4;
+    else s=x<m.th[0]?1:x<m.th[1]?2:x<m.th[2]?3:4;
+    return {score:s,completion:x,reason:m.ref?'Выполнение '+(isFinite(x)?fmt(x,2)+'%':'∞'):''};
+  }
+  function calculate(mk){
+    var f=factsOf(mk), res={}, valid=0;
+    METRICS.forEach(function(m){res[m.id]=metricResult(m,f);if(!inactive(m.id)&&res[m.id].score!==null)valid++});
+    var gs=MGROUPS.map(function(g){
+      var ms=METRICS.filter(function(m){return m.g===g.id&&!inactive(m.id)});
+      if(!ms.length)return Object.assign({},g,{done:0,count:0,score:null,excluded:true});
+      var sw=ms.reduce(function(a,m){return a+m.w},0), done=ms.filter(function(m){return res[m.id].score!==null});
+      ms.forEach(function(m){res[m.id].ew=m.w/sw;res[m.id].weighted=res[m.id].score===null?null:res[m.id].score*res[m.id].ew});
+      return Object.assign({},g,{done:done.length,count:ms.length,score:done.length===ms.length?ms.reduce(function(a,m){return a+res[m.id].weighted},0):null,excluded:false});
+    });
+    var inc=gs.filter(function(g){return !g.excluded}), ready=inc.length>0&&inc.every(function(g){return g.score!==null});
+    var bonus=evalDoc(mk).bonus===true;
+    var base=ready?inc.reduce(function(a,g){return a+g.score},0)/inc.length:null;
+    var fin=ready?base+(bonus?.15:0):null;
+    var grade=fin===null?null:fin<2.34-1e-10?'C':fin>=2.9-1e-10?'A':'B';
+    return {res:res,gs:gs,ready:ready,valid:valid,active:METRICS.filter(function(m){return !inactive(m.id)}).length,activeGroups:inc.length,base:base,fin:fin,grade:grade,bonus:bonus};
+  }
+  function gScore(r,id){var g=r.gs.filter(function(x){return x.id===id})[0];return g&&g.score!==null?fmt(g.score,2):g&&g.excluded?'Н/А':'—'}
+
+  /* ================= профили ================= */
+  function needProfiles(ids){
+    if(!user)return; ids=ids.filter(function(i){return i&&!profs[i]}); if(!ids.length)return;
+    ids.forEach(function(i){profs[i]={name:''}});
+    user.profiles(ids).then(function(ps){Object.assign(profs,ps||{});render()}).catch(function(){});
+  }
+
+  /* ================= чек-листы ================= */
+  function kChips(t,r){
+    return t.k.map(function(id){var v=r.res[id], s=v&&v.score;return '<span class="kc'+(s?' s'+s:'')+'">'+esc(SHORT[id]||id)+(s?' · '+s:'')+'</span>'}).join('');
+  }
+  function whoLine(c,ids){
+    if(!c)return '';
+    if(c.by)ids.push(c.by);
+    var pr=c.by&&profs[c.by], tm=c.at?new Date(c.at):null;
+    return '<div class="who">'+(pr&&pr.avatarUrl&&/^https:\/\//.test(pr.avatarUrl)?'<img alt="" src="'+esc(pr.avatarUrl)+'">':'')+'<span>'+esc((pr&&pr.name)||'Отмечено')+(tm?' · '+p2(tm.getHours())+':'+p2(tm.getMinutes()):'')+'</span></div>';
+  }
+  function renderChecklist(f,host,barEl,numEl,mk){
+    var id=curKey(f), ch=doc(id).checks||{}, list=byF(f), ids=[], total=0, done=0, h='', r=calculate(mk);
+    var gi=-1;
+    GROUPS.forEach(function(g){
+      var gl=list.filter(function(t){return t.g===g.id}); if(!gl.length)return; gi++;
+      var gd=gl.filter(function(t){return ch[t.id]}).length; total+=gl.length; done+=gd;
+      h+='<div class="card grp" style="--c:'+g.c+';--cl:'+g.cl+'"><div class="gh"><span class="gi">'+p2(gi+1)+'</span><div style="min-width:0"><h2>'+g.name+'</h2><p class="sub">'+g.q+'</p></div><span class="gcnt">'+gd+'/'+gl.length+'</span></div>';
+      gl.forEach(function(t){
+        var c=ch[t.id], on=!!c;
+        h+='<div class="task'+(on?' done':'')+'"><div style="min-width:0"><div class="tt">'+esc(t.t)+'</div>'+''+guestLine(t)+'<div class="tags">'+''+'</div>'+whoLine(c,ids)+'</div><button class="ck" type="button" data-f="'+f+'" data-t="'+t.id+'" aria-pressed="'+on+'" aria-label="Готово: '+esc(t.t)+'"'+(locked()?' disabled':'')+'></button></div>';
+      });
+      h+='</div>';
+    });
+    if(total&&done>=total)h+='<p class="done-msg">Всё сделано. Отличная работа!</p>';
+    host.innerHTML=h;
+    barEl.style.width=(total?Math.round(done/total*100):0)+'%';
+    numEl.textContent=done+'/'+total;
+    needProfiles(ids);
+    return {ch:ch,list:list};
+  }
+  /* план недели: задачи с 1-го и 2-го числа уходят на самые свободные дни этой недели */
+  function weekPlan(mon){
+    var pl={}, load={}, moved=[];
+    byF('w').forEach(function(t){var d=WDAY[t.id];if(!d)return;var dd=addDays(mon,d-1);if(dd.getDate()<=2)moved.push(t.id);else{pl[t.id]=iso(dd);load[iso(dd)]=(load[iso(dd)]||0)+1}});
+    moved.forEach(function(id){var best=null,bl=99;for(var i=0;i<7;i++){var dd=addDays(mon,i);if(dd.getDate()<=2)continue;var k=iso(dd),l=load[k]||0;if(dd>=addDays(mon,WDAY[id]-1)&&l<bl){best=k;bl=l}}if(best){pl[id]=best;load[best]=bl+1}});
+    return pl;
+  }
+  function gOf(t){return GROUPS.filter(function(g){return g.id===t.g})[0]}
+  function renderDay(){
+    $('dayEyebrow').textContent=(iso(selDay)===iso(today)?'Сегодня · ':'')+WDF[selDay.getDay()];
+    $('dayTitle').textContent=selDay.getDate()+' '+MON[selDay.getMonth()];
+    var mk=ym(selDay), r=calculate(mk), ids=[], ev=eventOf(selDay), light=selDay.getDate()<=2;
+    $('dayEvent').innerHTML=ev?'<div class="event" style="--c:'+ev.c+';--cl:'+ev.cl+'"><span class="ei"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+ev.ic+'</svg></span><div><b>'+ev.t+'</b></div></div>':'';
+
+    // задачи недели и месяца на сегодня + перенесённые
+    // задачи недели и месяца: норма на день, задачу выбирает управляющий
+    var wdN=(selDay.getDay()+6)%7+1, today0=iso(selDay);
+    function isLight(d){return d.getDate()<=2}
+    function period(f){
+      var start=f==='w'?monday(selDay):new Date(selDay.getFullYear(),selDay.getMonth(),1);
+      var end=f==='w'?addDays(start,6):new Date(selDay.getFullYear(),selDay.getMonth()+1,0);
+      var key=f==='w'?'w-'+iso(start):'m-'+mk, ch=doc(key).checks||{}, list=byF(f);
+      var doneT=[], left=[], before=0;
+      list.forEach(function(t){var c=ch[t.id];if(!c){left.push(t);return}var dt=c.at?iso(new Date(c.at)):'';if(dt===today0)doneT.push({t:t,c:c});else before++});
+      // равномерная норма: в дни инвентаризации и закрытия по 1, остальное поровну
+      var N=list.length, hv=[], lc=0, q=0;
+      for(var d=new Date(start);d<=end;d=addDays(d,1)){if(isLight(d))lc++;else hv.push(iso(d))}
+      if(light)q=1;else{var rest=Math.max(0,N-lc),k=hv.length,i=hv.indexOf(today0);q=k?Math.floor((i+1)*rest/k)-Math.floor(i*rest/k):0}
+      return {f:f,key:key,ch:ch,doneT:doneT,left:left,q:q};
+    }
+    var PW=period('w'), PM=period('m');
+    function pickRow(t,k,c){var g=gOf(t),on=!!c;if(c&&c.by)ids.push(c.by);
+      return '<div class="due'+(on?' done':'')+'" style="--c:'+g.c+';--cl:'+g.cl+'"><span class="bar"></span><div style="min-width:0"><div class="tt">'+esc(t.t)+'</div>'+(c?whoLine(c,ids):'')+'</div><button class="ck" type="button" data-k="'+k+'" data-t="'+t.id+'" aria-pressed="'+on+'" aria-label="Готово: '+esc(t.t)+'"'+(locked()?' disabled':'')+'></button></div>'}
+    function pickCard(P,title){
+      var n=P.doneT.length, ok=n>=P.q;
+      var h='<div class="card" style="overflow:hidden"><div class="dueh"><div><h2>'+title+'</h2></div><span class="num">'+n+'/'+P.q+'</span></div>';
+      h+=P.doneT.map(function(x){return pickRow(x.t,P.key,x.c)}).join('');
+      if(P.left.length)h+='<details class="pick"><summary><span>'+(ok?'Взять ещё одну':'Выбрать одну')+'</span><span></span><span class="caret">⌄</span></summary>'+GROUPS.map(function(g){var gl=P.left.filter(function(t){return t.g===g.id});if(!gl.length)return '';return '<div class="pgh" style="--c:'+g.c+';--cl:'+g.cl+'">'+g.name+'</div>'+gl.map(function(t){return pickRow(t,P.key,null)}).join('')}).join('')+'</details>';
+      else h+='<p class="sub pad" style="margin:0">Все задачи '+(P.f==='w'?'недели':'месяца')+' сделаны</p>';
+      return h+'</div>';
+    }
+    var dh=pickCard(PW,'Задачи недели')+pickCard(PM,'Задачи месяца');
+    var actQ=0, actD=0;
+    // действие умвельта: одно в день (в дни инвентаризации и закрытия не нужно)
+    (function(){
+      var ach=doc('act').checks||{}, SC={'Сервис':['var(--u-srv)','var(--u-srv-l)'],'Вкус':['var(--u-taste)','var(--u-taste-l)']};
+      var dT=ACT.filter(function(a){var c=ach[a.id];return c&&c.at&&iso(new Date(c.at))===today0}), all=ACT.filter(function(a){return !ach[a.id]}), q=light?0:1;
+      // предложение дня: 10 разных действий из разных разделов, меняется каждый день
+      var dk=Math.floor(selDay.getTime()/864e5), cats=[], byC={};
+      all.forEach(function(a){var c=a.s+'|'+a.u;if(!byC[c]){byC[c]=[];cats.push(c)}byC[c].push(a)});
+      var left=[], rot=cats.length?dk%cats.length:0, ord=cats.slice(rot).concat(cats.slice(0,rot));
+      for(var pass=0;left.length<10&&pass<3;pass++)ord.forEach(function(c){if(left.length>=10)return;var L=byC[c];if(pass<L.length)left.push(L[(dk+pass)%L.length])});
+      function row(a,c){var on=!!c,col=SC[a.s]||SC['Сервис'];if(c&&c.by)ids.push(c.by);return '<div class="due'+(on?' done':'')+'" style="--c:'+col[0]+';--cl:'+col[1]+'"><span class="bar"></span><div style="min-width:0"><div class="tt">'+esc(a.t)+'</div>'+(c?whoLine(c,ids):'')+'</div><button class="ck" type="button" data-k="act" data-t="'+a.id+'" aria-pressed="'+on+'" aria-label="Готово: '+esc(a.t)+'"'+(locked()?' disabled':'')+'></button></div>'}
+      var h='<div class="card" style="overflow:hidden"><div class="dueh"><div><h2>Действие</h2></div><span class="num">'+dT.length+'/'+q+'</span></div>'+dT.map(function(a){return row(a,ach[a.id])}).join('');
+      function grp(L){return ['Сервис','Вкус'].map(function(sp){var col=SC[sp],sl=L.filter(function(a){return a.s===sp});if(!sl.length)return '';var us=[];sl.forEach(function(a){if(us.indexOf(a.u)<0)us.push(a.u)});return '<div class="pgh" style="--c:'+col[0]+';--cl:'+col[1]+'">'+sp+'</div>'+us.map(function(u){return '<div class="psub">'+esc(u)+'</div>'+sl.filter(function(a){return a.u===u}).map(function(a){return row(a,null)}).join('')}).join('')}).join('')}
+      // темы → действия: сначала выбираешь тему, внутри раскрывается список действий
+      function themes(L){return ['Сервис','Вкус'].map(function(sp){var col=SC[sp],sl=L.filter(function(a){return a.s===sp});if(!sl.length)return '';var us=[];sl.forEach(function(a){if(us.indexOf(a.u)<0)us.push(a.u)});return '<div class="pgh" style="--c:'+col[0]+';--cl:'+col[1]+'">'+sp+'</div>'+us.map(function(u){var ts=sl.filter(function(a){return a.u===u});return '<details class="theme" style="--c:'+col[0]+'"><summary><span class="tdot"></span><span>'+esc(u)+'</span><span class="caret">⌄</span></summary>'+ts.map(function(a){return row(a,null)}).join('')+'</details>'}).join('')}).join('')}
+      if(all.length)h+='<details class="pick"><summary><span>'+(dT.length&&dT.length>=q?'Взять ещё одно':'Выбрать тему')+'</span><span></span><span class="caret">⌄</span></summary>'+themes(all)+'</details>';
+      dh+=h+'</div>'; actQ=q; actD=Math.min(dT.length,q);
+    })();
+    var due=PW.doneT.concat(PM.doneT).map(function(x){return {t:x.t,on:true}}), dueN=PW.q+PM.q, dueD=Math.min(PW.doneT.length,PW.q)+Math.min(PM.doneT.length,PM.q)+actD; dueN+=actQ;
+    $('dayDue').innerHTML=dh;
+
+    // расписание ежедневных задач
+    var key='d-'+iso(selDay), ch=doc(key).checks||{}, list=byF('d').slice().sort(function(a,b){return hhmm(AT[a.id]||'23:59')-hhmm(AT[b.id]||'23:59')}), done=0;
+    var nowMin=iso(selDay)===iso(new Date())?new Date().getHours()*60+new Date().getMinutes():-1, nowIdx=-1;
+    list.forEach(function(t,i){if(nowMin>=0&&hhmm(AT[t.id])<=nowMin)nowIdx=i});
+    var h='<div class="dueh"><div><h2>Расписание смены</h2></div><span class="num" id="schedNum"></span></div><div class="sched">';
+    list.forEach(function(t,i){var g=gOf(t),c=ch[t.id],on=!!c;if(on)done++;
+      h+='<div class="slot'+(on?' done':'')+''+'" style="--c:'+g.c+';--cl:'+g.cl+'"><span class="ln"></span><div class="bd"><div class="tt">'+esc(t.t)+'</div>'+''+guestLine(t)+'<div class="tags"><span class="gtag">'+g.name+'</span></div>'+whoLine(c,ids)+'</div><button class="ck" type="button" data-f="d" data-t="'+t.id+'" aria-pressed="'+on+'" aria-label="Готово: '+esc(t.t)+'"'+(locked()?' disabled':'')+'></button></div>'});
+    h+='</div>';
+    $('dayBlocks').innerHTML=h;
+    $('schedNum').textContent=done+'/'+list.length;
+    var allN=list.length+dueN, allD=done+dueD;
+    $('dayBar').style.width=(allN?Math.round(allD/allN*100):0)+'%'; $('dayNum').textContent=allD+'/'+allN;
+    $('dayChips').innerHTML=GROUPS.map(function(g){
+      var gl=list.filter(function(t){return t.g===g.id}).length+due.filter(function(x){return x.t.g===g.id}).length; if(!gl)return '';
+      var gd=list.filter(function(t){return t.g===g.id&&ch[t.id]}).length+due.filter(function(x){return x.t.g===g.id&&x.on}).length;
+      return '<span class="chip" style="--c:'+g.c+';--cl:'+g.cl+'">'+g.name+' '+gd+'/'+gl+'</span>';
+    }).join('');
+    needProfiles(ids);
+  }
+  function renderWeek(){
+    var a=selWeek, b=addDays(selWeek,6);
+    $('weekTitle').textContent=a.getDate()+(a.getMonth()!==b.getMonth()?' '+MON[a.getMonth()]:'')+' – '+b.getDate()+' '+MON[b.getMonth()];
+    renderChecklist('w',$('weekBlocks'),$('weekBar'),$('weekNum'),ym(selWeek));
+  }
+  function renderMonth(){
+    $('monthTitle').textContent=MONN[selMonth.getMonth()]+' '+selMonth.getFullYear();
+    renderChecklist('m',$('monthBlocks'),$('monthBar'),$('monthNum'),ym(selMonth));
+  }
+
+  /* ================= вкладка «Оценка» ================= */
+  function renderEval(){
+    var mk=ym(evalMonth), r=calculate(mk), f=factsOf(mk), rf=refs();
+    $('evalTitle').textContent=mName(mk);
+    $('scoreValue').textContent=r.ready?fmt(r.fin,3):'—';
+    $('gradeValue').textContent=r.grade||'—'; $('gradeValue').className='grade '+(r.grade||'');
+    $('scoreSub').textContent=r.activeGroups===0?'Нет актуальных групп':r.ready?r.activeGroups+' групп · оценка рассчитана':'Для итога нужны '+r.active+' показателей';
+    $('bonusValue').textContent=r.bonus?'+0,15':'+0,00'; $('bonusLabel').textContent=r.bonus?'Прогноз выполнен':'Прогноз не выполнен';
+    $('forecast').checked=r.bonus; $('forecast').disabled=locked();
+    var pc=r.active?Math.round(r.valid/r.active*100):0;
+    $('fillBar').style.width=pc+'%'; $('fillNum').textContent=r.valid+' из '+r.active;
+    $('baseLabel').textContent='Без бонуса: '+(r.ready?fmt(r.base,3):'—');
+    var sc=taskScore(evalMonth), tg=0, tf=0; Object.keys(sc.goal).forEach(function(k){tg+=sc.goal[k];tf+=sc.fact[k]});
+    $('taskPct').textContent=(tg?Math.round(tf/tg*100):0)+'%';
+
+
+    // таблица показателей: не перерисовываем поле, в котором стоит курсор
+    var act=document.activeElement, focusId=act&&act.dataset&&act.dataset.fact?act.dataset.fact:null, selStart=focusId?act.selectionStart:null;
+    var h='';
+    MGROUPS.forEach(function(g){
+      var ms=METRICS.filter(function(m){return m.g===g.id}), gr=r.gs.filter(function(x){return x.id===g.id})[0], col=!!collapsed[g.id];
+      h+='<section class="mg"><button class="mg-h" type="button" data-gt="'+g.id+'" aria-expanded="'+!col+'"><span class="gi">'+g.code+'</span><span style="min-width:0">'+esc(g.name)+'</span><span class="mg-s">'+(gr.excluded?'Не участвует':gr.score===null?gr.done+'/'+gr.count+' внесено':fmt(gr.score,2)+' / 4')+'</span><span class="caret">⌄</span></button><div'+(col?' hidden':'')+'>';
+      ms.forEach(function(m){
+        var v=r.res[m.id], na=!!v.inactive, val=f[m.id];
+        var note=na?'Исключён из расчёта':v.score===null?(v.reason||''):'Вес '+fmt(v.ew*100,1)+'%'+(v.reason?' · '+v.reason:'');
+        h+='<div class="mr'+(na?' na':'')+(!na&&val!=null&&val!==''&&v.score===null?' bad':'')+'"><div class="mt">'+esc(m.name)+'<span class="mn'+(!na&&v.score===null&&v.reason?' err':'')+'">'+esc(note)+'</span></div><div class="ref">'+(na?'Н/А':m.ref?'Норма: '+esc(rf[m.id]||'—')+esc(m.unit):'Шкала: '+(m.type==='line'?'90':m.th.join(' / ')))+'</div>'+(na?'<div class="fixed">Неактуально</div>':'<div class="fw"><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="—" data-fact="'+m.id+'" aria-label="Факт: '+esc(m.name)+'" value="'+esc(val==null?'':val)+'"'+(locked()?' disabled':'')+'>'+(m.unit?'<span class="u">'+esc(m.unit)+'</span>':'')+'</div>')+'<span class="pill'+(na?'':v.score?' s'+v.score:'')+'">'+(na?'Н/А':v.score==null?'—':v.score)+'</span></div>';
+      });
+      h+='</div></section>';
+    });
+    h+='<div class="foot">Н/А исключается из расчёта. Внутри группы веса оставшихся показателей пересчитываются до 100%. Прогноз добавляет +0,15 после расчёта. Категории: A от 2,90, B от 2,34, C ниже.</div>';
+    $('sheet').innerHTML=h;
+    if(focusId){var el=document.querySelector('[data-fact="'+focusId+'"]');if(el){el.focus();try{el.setSelectionRange(selStart,selStart)}catch(e){}}}
+
+    // слабые места
+    var weak=METRICS.filter(function(m){return r.res[m.id].score!==null&&r.res[m.id].score<4}).sort(function(a,b){return r.res[a.id].score-r.res[b.id].score||b.w-a.w}).slice(0,5);
+    $('weak').innerHTML=weak.length?weak.map(function(m){var tasks=T.filter(function(t){return t.k.indexOf(m.id)>=0}).map(function(t){return '№'+t.no}).slice(0,6);return '<div class="weak"><span class="pill s'+r.res[m.id].score+'">'+r.res[m.id].score+'</span><div><strong>'+esc(m.name)+'</strong><span>'+(r.res[m.id].reason?esc(r.res[m.id].reason)+'. ':'')+(tasks.length?'Задачи: '+tasks.join(', '):'')+'</span></div></div>'}).join(''):'<p class="sub" style="margin:0">'+(r.ready?'Все показатели набрали по 4 балла.':'После ввода фактов здесь появятся показатели с потерей баллов и задачи, которые на них работают.')+'</p>';
+
+    renderNorms(); renderHistory();
+  }
+  function renderNorms(){
+    var act=document.activeElement; if(act&&act.dataset&&act.dataset.ref)return;
+    var rf=refs(), h='';
+    METRICS.forEach(function(m){
+      var na=inactive(m.id);
+      h+='<div class="nr"><div style="min-width:0"><strong>'+esc(m.name)+'</strong><div class="sub">'+(m.ref?'Норматив для % выполнения':'Фиксированная шкала')+' · вес '+fmt(m.w*100,0)+'%</div></div>'+(m.ref?'<div class="fw"><input type="text" inputmode="decimal" data-ref="'+m.id+'" aria-label="Норматив: '+esc(m.name)+'" value="'+esc(rf[m.id]||'')+'"'+(na||locked()?' disabled':'')+'>'+(m.unit?'<span class="u">'+esc(m.unit)+'</span>':'')+'</div>':'<span class="fixed">—</span>')+'<label class="na-c"><input type="checkbox" data-na="'+m.id+'"'+(na?' checked':'')+(locked()?' disabled':'')+'><span>Н/А</span></label></div>';
+    });
+    $('norms').innerHTML=h;
+  }
+  function renderHistory(){
+    var ks=Object.keys(marks).filter(function(k){return /^kpi-\d{4}-\d{2}$/.test(k)}).map(function(k){return k.slice(4)}).sort().reverse();
+    var rows=ks.map(function(mk){var r=calculate(mk);return {mk:mk,r:r}}).filter(function(x){return x.r.valid>0});
+    $('history').innerHTML=rows.length?rows.map(function(x){return '<div class="hist"><div><strong>'+mName(x.mk)+'</strong><div class="sub">'+(x.r.ready?(x.r.bonus?'+0,15 за прогноз':'Без бонуса'):x.r.valid+' из '+x.r.active+' показателей')+'</div></div><b>'+(x.r.ready?fmt(x.r.fin,3):'—')+'</b><span class="grade '+(x.r.grade||'')+'">'+(x.r.grade||'—')+'</span></div>'}).join(''):'<p class="sub" style="margin:0">Оценки появятся здесь, когда вы внесёте факты за месяц. Каждый месяц хранится отдельно.</p>';
+  }
+
+  /* ================= баллы за задачи ================= */
+  function taskScore(m){
+    var mk=ym(m), fact={}, goal={}, sh=shifts();
+    GROUPS.forEach(function(g){fact[g.id]=0;goal[g.id]=0});
+    T.forEach(function(t){goal[t.g]+=10*(t.f==='d'?sh:t.f==='w'?4:1)});
+    Object.keys(marks).forEach(function(id){
+      var ok=id.indexOf('d-'+mk)===0||(id.indexOf('w-')===0&&id.slice(2,9)===mk)||id==='m-'+mk; if(!ok)return;
+      var ch=marks[id].checks||{};
+      Object.keys(ch).forEach(function(k){if(ch[k]&&TID[k])fact[TID[k].g]+=10});
+    });
+    return {fact:fact,goal:goal};
+  }
+  function renderScore(){
+    $('scoreTitle').textContent=MONN[scoreMonth.getMonth()]+' '+scoreMonth.getFullYear();
+    var s=taskScore(scoreMonth);
+    $('kpis').innerHTML=GROUPS.map(function(g){
+      var pc=s.goal[g.id]?Math.round(s.fact[g.id]/s.goal[g.id]*100):0;
+      return '<div class="card kpi" style="--c:'+g.c+'"><b>'+g.name+'</b><span class="v">'+pc+'%</span><span class="track"><i style="width:'+Math.min(100,pc)+'%"></i></span><small>'+s.fact[g.id]+' из '+s.goal[g.id]+'</small></div>';
+    }).join('');
+    if(document.activeElement!==$('shiftsIn'))$('shiftsIn').value=shifts();
+    $('shiftsIn').disabled=locked();
+  }
+
+  var VIEWS=['day','week','month','umw','eval','score'];
+  function render(){({day:renderDay,week:renderWeek,month:renderMonth,umw:function(){renderUmw();renderAct()},eval:renderEval,score:renderScore})[view]()}
+  function show(v){
+    view=v; ls('umwelt.view',v);
+    VIEWS.forEach(function(x){$('v-'+x).hidden=x!==v});
+    document.querySelectorAll('.tab').forEach(function(t){t.setAttribute('aria-selected',String(t.dataset.v===v))});
+    render(); window.scrollTo(0,0);
+  }
+
+  /* ================= события ================= */
+  document.querySelector('.navin').addEventListener('click',function(e){var t=e.target.closest('.tab');if(t)show(t.dataset.v)});
+  document.addEventListener('click',function(e){
+    var c=e.target.closest('.ck[data-t]');
+    if(c){if(locked())return;var id=c.dataset.k||curKey(c.dataset.f),on=!!((doc(id).checks||{})[c.dataset.t]);writeField(id,'checks',c.dataset.t,on?null:{by:me&&me.id||null,at:new Date().toISOString()});render();return}
+    var sp=e.target.closest('[data-sph]'); if(sp){uSph=sp.dataset.sph;render();return}
+    var asp=e.target.closest('[data-asph]'); if(asp){aSph=asp.dataset.asph;render();return}
+    var uf=e.target.closest('[data-uf]'); if(uf){uFil=uf.dataset.uf;render();return}
+    var g=e.target.closest('[data-gt]');
+    if(g){collapsed[g.dataset.gt]=!collapsed[g.dataset.gt];render();return}
+  });
+  var timers={};
+  function saveFact(mk,mid,val){
+    var id='kpi-'+mk, cur=(evalDoc(mk).facts||{})[mid];
+    if((cur==null?'':String(cur))===val){if(draft[mk])delete draft[mk][mid];return}
+    writeField(id,'facts',mid,val).then(function(){if(draft[mk])delete draft[mk][mid]});
+  }
+  document.addEventListener('input',function(e){
+    var el=e.target;
+    if(el.dataset&&el.dataset.fact&&!locked()){
+      var mk=ym(evalMonth), mid=el.dataset.fact, val=el.value.trim();
+      (draft[mk]=draft[mk]||{})[mid]=val; renderEval();
+      clearTimeout(timers[mk+mid]); timers[mk+mid]=setTimeout(function(){saveFact(mk,mid,val)},800);
+    }
+  });
+  document.addEventListener('change',function(e){
+    var el=e.target;
+    if(el.id==='forecast'){if(locked())return;var mk=ym(evalMonth),patch={bonus:el.checked};writePatch('kpi-'+mk,patch,function(d){d.bonus=el.checked;return d});render();return}
+    if(el.dataset&&el.dataset.fact){var mk2=ym(evalMonth);clearTimeout(timers[mk2+el.dataset.fact]);if(!locked())saveFact(mk2,el.dataset.fact,el.value.trim());return}
+    if(el.dataset&&el.dataset.ref){if(locked())return;var v=el.value.trim();if((refs()[el.dataset.ref]||'')===v)return;writeField('settings','refs',el.dataset.ref,v);el.blur();render();return}
+    if(el.dataset&&el.dataset.na){if(locked())return;writeField('settings','inactive',el.dataset.na,el.checked);render();return}
+    if(el.id==='shiftsIn'){
+      if(locked())return; var n=Math.round(+el.value); if(!(n>=1&&n<=31)){el.value=shifts();return}
+      if(n===shifts())return;
+      writePatch('settings',{shifts:n},function(d){d.shifts=n;return d}).then(function(){$('shiftsSaved').textContent='Сохранено'});render();
+    }
+  });
+  $('dPrev').onclick=function(){selDay=addDays(selDay,-1);render()};
+  $('dNext').onclick=function(){selDay=addDays(selDay,1);render()};
+  $('dToday').onclick=function(){selDay=today;render()};
+  $('wPrev').onclick=function(){selWeek=addDays(selWeek,-7);render()};
+  $('wNext').onclick=function(){selWeek=addDays(selWeek,7);render()};
+  $('mPrev').onclick=function(){selMonth=mAdd(selMonth,-1);render()};
+  $('mNext').onclick=function(){selMonth=mAdd(selMonth,1);render()};
+  $('ePrev').onclick=function(){evalMonth=mAdd(evalMonth,-1);render()};
+  $('eNext').onclick=function(){evalMonth=mAdd(evalMonth,1);render()};
+  $('sPrev').onclick=function(){scoreMonth=mAdd(scoreMonth,-1);render()};
+  $('sNext').onclick=function(){scoreMonth=mAdd(scoreMonth,1);render()};
+
+  /* ================= старт ================= */
+  var saved=ls('umwelt.view'); show(VIEWS.indexOf(saved)>=0?saved:'day');
+  status('Загружаю данные…');
+  if(window.claude&&window.claude.use){
+    claude.use('user').then(function(u){user=u;if(u)u.me().then(function(m){me=m}).catch(function(){})});
+    claude.use('db').then(function(d){
+      if(!d){status('Войдите в аккаунт, чтобы отмечать задачи и вносить показатели.');render();return}
+      db=d;
+      var timer=setTimeout(function(){status('Данные пока не загрузились. Проверьте связь.')},10000);
+      db.collection('marks').onSnapshot(function(snap){
+        var m={}; snap.docs.forEach(function(x){m[x.id]=x.data()||{}}); marks=m;
+        if(!snap.metadata||!snap.metadata.fromCache){clearTimeout(timer);if(!readOnly)status('')}
+        render();
+      },function(e){clearTimeout(timer);fail(e)});
+      render();
+    });
+  }else{try{marks=JSON.parse(ls('umwelt.marks')||'{}')||{}}catch(e){marks={}}status('Отметки сохраняются только на этом устройстве.');render()}
+  window.__umweltCheck={calculate:calculate,setFacts:function(mk,f){draft[mk]=f;return calculate(mk)},setBonus:function(mk,b){marks['kpi-'+mk]=Object.assign({},doc('kpi-'+mk),{bonus:b});return calculate(mk)}};
+})();
+</script>
+
+</body>
+</html>
